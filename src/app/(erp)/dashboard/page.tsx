@@ -47,31 +47,10 @@ export default function DashboardPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
-      const today = new Date().toISOString().slice(0, 10);
-      const [repRes, lowRes, salesRes, payRes, notifRes] = await Promise.all([
-        fetch(`/api/reports/summary?from=${today}&to=${today}`),
-        fetch("/api/inventory/low-stock"),
-        fetch("/api/sales?pageSize=6"),
-        fetch("/api/payments?status=PENDING_VERIFICATION"),
-        fetch("/api/notifications"),
-      ]);
-
-      const rep = repRes.ok ? await repRes.json() : null;
-      const low = lowRes.ok ? await lowRes.json() : null;
-      const sales = salesRes.ok ? await salesRes.json() : null;
-      const pay = payRes.ok ? await payRes.json() : null;
-      const notif = notifRes.ok ? await notifRes.json() : null;
-
-      setData({
-        todayRevenuePaise: rep?.summary?.totalRevenuePaise ?? 0,
-        todayBills: rep?.summary?.billCount ?? 0,
-        totalOutstandingPaise: rep?.duesAndAgeing?.totalOutstandingPaise ?? 0,
-        pendingVerifications: pay?.data?.length ?? 0,
-        lowStockCounts: low?.counts ?? { green: 0, amber: 0, red: 0, total: 0 },
-        redItems: (low?.items ?? []).filter((i: { health: string }) => i.health === "RED").slice(0, 6),
-        recentSales: sales?.data ?? [],
-        announcements: notif?.announcements ?? [],
-      });
+      const res = await fetch("/api/dashboard/summary");
+      if (res.ok) {
+        setData(await res.json());
+      }
     } finally {
       setLoading(false);
     }

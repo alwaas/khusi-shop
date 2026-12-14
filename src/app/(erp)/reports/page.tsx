@@ -60,10 +60,16 @@ export default function ReportsPage() {
   );
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [report, setReport] = useState<ReportPayload | null>(null);
+  const [forbiddenMsg, setForbiddenMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<"sales" | "gst" | "velocity" | "dues" | "ledger-ops">("sales");
 
   const loadReport = useCallback(async () => {
+    setForbiddenMsg(null);
     const res = await fetch(`/api/reports/summary?from=${from}&to=${to}`);
+    if (res.status === 403) {
+      setForbiddenMsg("Restricted: Only Owner and authorized Accountant accounts can view business reports.");
+      return;
+    }
     if (res.ok) {
       setReport(await res.json());
     }
@@ -136,6 +142,12 @@ export default function ReportsPage() {
             />
           </div>
         </div>
+
+        {forbiddenMsg && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm font-medium text-amber-900">
+            {forbiddenMsg}
+          </div>
+        )}
 
         {report && (
           <>
