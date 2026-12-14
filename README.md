@@ -13,6 +13,12 @@ A production-grade, self-hostable Retail + Wholesale Inventory, GST Billing, and
 
 ## Quick Start (Local Development / Windows & Linux)
 
+On Windows with PostgreSQL 18 installed (no Docker required), run the one-command launcher:
+```powershell
+.\scripts\start-app.ps1
+```
+
+Or run step-by-step:
 ```bash
 # 1. Copy environment template
 cp .env.example .env
@@ -20,12 +26,15 @@ cp .env.example .env
 # 2. Install dependencies
 pnpm install
 
-# 3. Generate Prisma client, apply migrations & seed demo data
+# 3. Start local PostgreSQL on port 5433 (Windows)
+.\scripts\start-local-db.ps1
+
+# 4. Generate Prisma client, apply migrations & seed demo data
 pnpm exec prisma generate
 pnpm exec prisma migrate deploy
 pnpm run prisma:seed
 
-# 4. Build and start production server
+# 5. Build and start production server
 pnpm run build
 pnpm run start
 ```
