@@ -21,10 +21,16 @@ export async function GET(
     }
 
     if (user.roleCode === "CUSTOMER" && sale.customerId !== user.customerId) {
-      throw new AppError(403, "FORBIDDEN", "You cannot download another customer's invoice");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "You cannot download another customer's invoice"
+      );
     }
 
-    const setting = await prisma.setting.findUnique({ where: { branchId: user.branchId } });
+    const setting = await prisma.setting.findUnique({
+      where: { branchId: user.branchId },
+    });
 
     const pdfBytes = await generateInvoicePdf({
       shopName: setting?.shopName || "Khusi Mobile Accessories Shop",

@@ -13,11 +13,16 @@ export async function generateReportsSummary(
   includeProfit: boolean
 ) {
   if (includeProfit && !hasPermission(actor, PERMISSIONS.VIEW_PROFIT)) {
-    throw new AppError(403, "FORBIDDEN", "You are not authorized to view profit and margin reports");
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "You are not authorized to view profit and margin reports"
+    );
   }
 
   const branchId = actor.branchId;
-  const canViewProfit = includeProfit && hasPermission(actor, PERMISSIONS.VIEW_PROFIT);
+  const canViewProfit =
+    includeProfit && hasPermission(actor, PERMISSIONS.VIEW_PROFIT);
 
   const sales = await prisma.sale.findMany({
     where: {
@@ -50,12 +55,48 @@ export async function generateReportsSummary(
   let totalPaidPaise = 0n;
   let totalCostPaise = 0n;
 
-  const dailyBuckets = new Map<string, { date: string; revenuePaise: bigint; count: number; profitPaise: bigint }>();
-  const itemSalesMap = new Map<string, { sku: string; name: string; qty: number; revenuePaise: bigint; profitPaise: bigint }>();
-  const brandSalesMap = new Map<string, { brand: string; qty: number; revenuePaise: bigint }>();
-  const customerSalesMap = new Map<string, { customerName: string; billCount: number; revenuePaise: bigint; duePaise: bigint }>();
-  const staffSalesMap = new Map<string, { staffName: string; billCount: number; revenuePaise: bigint }>();
-  const hsnSummaryMap = new Map<string, { hsn: string; gstPercent: number; taxablePaise: bigint; cgstPaise: bigint; sgstPaise: bigint; igstPaise: bigint }>();
+  const dailyBuckets = new Map<
+    string,
+    { date: string; revenuePaise: bigint; count: number; profitPaise: bigint }
+  >();
+  const itemSalesMap = new Map<
+    string,
+    {
+      sku: string;
+      name: string;
+      qty: number;
+      revenuePaise: bigint;
+      profitPaise: bigint;
+    }
+  >();
+  const brandSalesMap = new Map<
+    string,
+    { brand: string; qty: number; revenuePaise: bigint }
+  >();
+  const customerSalesMap = new Map<
+    string,
+    {
+      customerName: string;
+      billCount: number;
+      revenuePaise: bigint;
+      duePaise: bigint;
+    }
+  >();
+  const staffSalesMap = new Map<
+    string,
+    { staffName: string; billCount: number; revenuePaise: bigint }
+  >();
+  const hsnSummaryMap = new Map<
+    string,
+    {
+      hsn: string;
+      gstPercent: number;
+      taxablePaise: bigint;
+      cgstPaise: bigint;
+      sgstPaise: bigint;
+      igstPaise: bigint;
+    }
+  >();
 
   for (const s of sales) {
     totalRevenuePaise += s.grandTotalPaise;
@@ -67,7 +108,12 @@ export async function generateReportsSummary(
     totalPaidPaise += s.paidPaise;
 
     const dateKey = s.createdAt.toISOString().slice(0, 10);
-    const dBucket = dailyBuckets.get(dateKey) ?? { date: dateKey, revenuePaise: 0n, count: 0, profitPaise: 0n };
+    const dBucket = dailyBuckets.get(dateKey) ?? {
+      date: dateKey,
+      revenuePaise: 0n,
+      count: 0,
+      profitPaise: 0n,
+    };
     dBucket.revenuePaise += s.grandTotalPaise;
     dBucket.count += 1;
 
@@ -90,7 +136,11 @@ export async function generateReportsSummary(
       itemSalesMap.set(item.variantId, iEntry);
 
       const bName = item.variant.item.brand.name;
-      const bEntry = brandSalesMap.get(bName) ?? { brand: bName, qty: 0, revenuePaise: 0n };
+      const bEntry = brandSalesMap.get(bName) ?? {
+        brand: bName,
+        qty: 0,
+        revenuePaise: 0n,
+      };
       bEntry.qty += item.quantity;
       bEntry.revenuePaise += item.lineTotalPaise;
       brandSalesMap.set(bName, bEntry);
@@ -144,14 +194,21 @@ export async function generateReportsSummary(
   });
 
   const payments = await prisma.payment.findMany({
-    where: { branchId, status: "VERIFIED", createdAt: { gte: range.from, lte: range.to } },
+    where: {
+      branchId,
+      status: "VERIFIED",
+      createdAt: { gte: range.from, lte: range.to },
+    },
     include: { customer: { select: { name: true } } },
     orderBy: { createdAt: "desc" },
   });
 
   const returns = await prisma.return.findMany({
     where: { branchId, createdAt: { gte: range.from, lte: range.to } },
-    include: { customer: { select: { name: true } }, supplier: { select: { name: true } } },
+    include: {
+      customer: { select: { name: true } },
+      supplier: { select: { name: true } },
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -162,12 +219,20 @@ export async function generateReportsSummary(
   });
 
   const openSales = await prisma.sale.findMany({
-    where: { branchId, duePaise: { gt: 0n }, status: { in: ["UNPAID", "PARTIAL"] } },
+    where: {
+      branchId,
+      duePaise: { gt: 0n },
+      status: { in: ["UNPAID", "PARTIAL"] },
+    },
     include: { customer: { select: { id: true, name: true, phone: true } } },
   });
 
   const nowMs = Date.now();
-  const ageingBuckets = { bucket0to7Paise: 0n, bucket8to30Paise: 0n, bucket30PlusPaise: 0n };
+  const ageingBuckets = {
+    bucket0to7Paise: 0n,
+    bucket8to30Paise: 0n,
+    bucket30PlusPaise: 0n,
+  };
   for (const os of openSales) {
     const ref = os.dueDate ?? os.createdAt;
     const days = Math.max(0, Math.floor((nowMs - ref.getTime()) / 86_400_000));
@@ -187,19 +252,34 @@ export async function generateReportsSummary(
   }
 
   const fastMoving = allVariants
-    .map((v) => ({ sku: v.sku, name: `${v.item.name} - ${v.variantName}`, stockQty: v.stockQty, soldQty: soldQtyByVariant.get(v.id) ?? 0 }))
+    .map((v) => ({
+      sku: v.sku,
+      name: `${v.item.name} - ${v.variantName}`,
+      stockQty: v.stockQty,
+      soldQty: soldQtyByVariant.get(v.id) ?? 0,
+    }))
     .filter((x) => x.soldQty >= 5)
     .sort((a, b) => b.soldQty - a.soldQty)
     .slice(0, 20);
 
   const slowMoving = allVariants
-    .map((v) => ({ sku: v.sku, name: `${v.item.name} - ${v.variantName}`, stockQty: v.stockQty, soldQty: soldQtyByVariant.get(v.id) ?? 0 }))
+    .map((v) => ({
+      sku: v.sku,
+      name: `${v.item.name} - ${v.variantName}`,
+      stockQty: v.stockQty,
+      soldQty: soldQtyByVariant.get(v.id) ?? 0,
+    }))
     .filter((x) => x.soldQty > 0 && x.soldQty < 5)
     .sort((a, b) => a.soldQty - b.soldQty)
     .slice(0, 20);
 
   const deadStock = allVariants
-    .map((v) => ({ sku: v.sku, name: `${v.item.name} - ${v.variantName}`, stockQty: v.stockQty, soldQty: soldQtyByVariant.get(v.id) ?? 0 }))
+    .map((v) => ({
+      sku: v.sku,
+      name: `${v.item.name} - ${v.variantName}`,
+      stockQty: v.stockQty,
+      soldQty: soldQtyByVariant.get(v.id) ?? 0,
+    }))
     .filter((x) => x.soldQty === 0 && x.stockQty > 0)
     .sort((a, b) => b.stockQty - a.stockQty)
     .slice(0, 25);
@@ -217,8 +297,14 @@ export async function generateReportsSummary(
       totalIgstPaise,
       totalDiscountPaise,
       totalPaidPaise,
-      totalPurchasePaise: purchases.reduce((acc, p) => acc + p.grandTotalPaise, 0n),
-      totalVerifiedPaymentsPaise: payments.reduce((acc, p) => acc + p.amountPaise, 0n),
+      totalPurchasePaise: purchases.reduce(
+        (acc, p) => acc + p.grandTotalPaise,
+        0n
+      ),
+      totalVerifiedPaymentsPaise: payments.reduce(
+        (acc, p) => acc + p.amountPaise,
+        0n
+      ),
       totalReturnsPaise: returns.reduce((acc, r) => acc + r.totalPaise, 0n),
       ...(canViewProfit
         ? {
@@ -258,7 +344,10 @@ export async function generateReportsSummary(
     gstHsnSummary: Array.from(hsnSummaryMap.values()),
     stockVelocity: { fastMoving, slowMoving, deadStock },
     duesAndAgeing: {
-      totalOutstandingPaise: customersWithDues.reduce((a, c) => a + c.currentBalancePaise, 0n),
+      totalOutstandingPaise: customersWithDues.reduce(
+        (a, c) => a + c.currentBalancePaise,
+        0n
+      ),
       ageingBuckets,
       customers: customersWithDues.map((c) => ({
         id: c.id,

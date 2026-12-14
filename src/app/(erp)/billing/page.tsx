@@ -77,11 +77,15 @@ export default function BillingPage() {
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [search, setSearch] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState("");
-  const [pricingTierOverride, setPricingTierOverride] = useState<"AUTO" | "RETAIL" | "WHOLESALE" | "BULK">("AUTO");
+  const [pricingTierOverride, setPricingTierOverride] = useState<
+    "AUTO" | "RETAIL" | "WHOLESALE" | "BULK"
+  >("AUTO");
   const [isInterState, setIsInterState] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [invoiceDiscountRupees, setInvoiceDiscountRupees] = useState("0");
-  const [paymentMode, setPaymentMode] = useState<"CASH" | "UPI" | "BANK_TRANSFER" | "CARD" | "OTHER">("CASH");
+  const [paymentMode, setPaymentMode] = useState<
+    "CASH" | "UPI" | "BANK_TRANSFER" | "CARD" | "OTHER"
+  >("CASH");
   const [paidRupees, setPaidRupees] = useState("");
   const [utrRef, setUtrRef] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -96,7 +100,10 @@ export default function BillingPage() {
     customer: { name: string; phone: string };
     lateFeePolicyMsg?: string;
   } | null>(null);
-  const [shopUpi, setShopUpi] = useState<{ vpa: string; payeeName: string } | null>(null);
+  const [shopUpi, setShopUpi] = useState<{
+    vpa: string;
+    payeeName: string;
+  } | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [showRecentBills, setShowRecentBills] = useState(false);
@@ -118,7 +125,9 @@ export default function BillingPage() {
 
   const loadRecentBills = useCallback(async (q = "") => {
     try {
-      const res = await fetch(`/api/sales?pageSize=20&q=${encodeURIComponent(q)}`);
+      const res = await fetch(
+        `/api/sales?pageSize=20&q=${encodeURIComponent(q)}`
+      );
       if (res.ok) {
         const json = await res.json();
         setRecentBills(json.data || []);
@@ -147,10 +156,15 @@ export default function BillingPage() {
         setVariants(vJson.data || []);
         setCustomers(cJson.data || []);
         if (sJson?.settings) {
-          setShopUpi({ vpa: sJson.settings.upiVpa, payeeName: sJson.settings.upiPayeeName });
+          setShopUpi({
+            vpa: sJson.settings.upiVpa,
+            payeeName: sJson.settings.upiPayeeName,
+          });
         }
         const walkIn = (cJson.data || []).find((c: CustomerDto) => c.isWalkIn);
-        setSelectedCustomerId((prev) => prev || walkIn?.id || cJson.data?.[0]?.id || "");
+        setSelectedCustomerId(
+          (prev) => prev || walkIn?.id || cJson.data?.[0]?.id || ""
+        );
 
         await saveCatalogSnapshot("variants", vJson.data || []);
         await saveCatalogSnapshot("customers", cJson.data || []);
@@ -163,7 +177,9 @@ export default function BillingPage() {
       if (cachedCusts) {
         setCustomers(cachedCusts);
         const walkIn = cachedCusts.find((c) => c.isWalkIn);
-        setSelectedCustomerId((prev) => prev || walkIn?.id || cachedCusts[0]?.id || "");
+        setSelectedCustomerId(
+          (prev) => prev || walkIn?.id || cachedCusts[0]?.id || ""
+        );
       }
     }
   }, []);
@@ -213,14 +229,19 @@ export default function BillingPage() {
 
   const resolveLineUnitPaise = useCallback(
     (line: CartLine): number => {
-      if (line.unitPricePaiseOverride !== null) return line.unitPricePaiseOverride;
-      if (line.quantity >= line.variant.bulkMinQty && line.variant.bulkPricePaise > 0) {
+      if (line.unitPricePaiseOverride !== null)
+        return line.unitPricePaiseOverride;
+      if (
+        line.quantity >= line.variant.bulkMinQty &&
+        line.variant.bulkPricePaise > 0
+      ) {
         return line.variant.bulkPricePaise;
       }
       if (effectiveTier === "BULK" && line.variant.bulkPricePaise > 0) {
         return line.variant.bulkPricePaise;
       }
-      if (effectiveTier === "WHOLESALE") return line.variant.wholesalePricePaise;
+      if (effectiveTier === "WHOLESALE")
+        return line.variant.wholesalePricePaise;
       return line.variant.retailPricePaise;
     },
     [effectiveTier]
@@ -235,7 +256,15 @@ export default function BillingPage() {
         next[idx] = { ...next[idx]!, quantity: next[idx]!.quantity + 1 };
         return next;
       }
-      return [...prev, { variant, quantity: 1, unitPricePaiseOverride: null, discountPaise: 0 }];
+      return [
+        ...prev,
+        {
+          variant,
+          quantity: 1,
+          unitPricePaiseOverride: null,
+          discountPaise: 0,
+        },
+      ];
     });
   }, []);
 
@@ -271,7 +300,10 @@ export default function BillingPage() {
       grandPaise += line.variant.item.taxInclusive ? net : net + gst;
     }
 
-    const invDiscPaise = Math.max(0, Math.round((Number(invoiceDiscountRupees) || 0) * 100));
+    const invDiscPaise = Math.max(
+      0,
+      Math.round((Number(invoiceDiscountRupees) || 0) * 100)
+    );
     const finalTotalPaise = Math.max(0, grandPaise - invDiscPaise);
     return { subtotalPaise, taxPaise, finalTotalPaise };
   }, [cart, resolveLineUnitPaise, invoiceDiscountRupees]);
@@ -309,7 +341,8 @@ export default function BillingPage() {
     const payload = {
       customerId: selectedCustomer.id,
       idempotencyKey,
-      pricingTierOverride: pricingTierOverride === "AUTO" ? undefined : pricingTierOverride,
+      pricingTierOverride:
+        pricingTierOverride === "AUTO" ? undefined : pricingTierOverride,
       isInterState,
       invoiceDiscountRupees: invoiceDiscountRupees || "0",
       paidRupees: effectivePaidRupees,
@@ -321,7 +354,9 @@ export default function BillingPage() {
         variantId: l.variant.id,
         quantity: l.quantity,
         unitPriceRupeesOverride:
-          l.unitPricePaiseOverride !== null ? paiseToRupeesInput(l.unitPricePaiseOverride) : null,
+          l.unitPricePaiseOverride !== null
+            ? paiseToRupeesInput(l.unitPricePaiseOverride)
+            : null,
         discountRupees: paiseToRupeesInput(l.discountPaise),
       })),
     };
@@ -340,7 +375,9 @@ export default function BillingPage() {
         await refreshOfflineQueue();
         setCart([]);
         setUtrRef("");
-        setSyncNotice("Saved to Offline Billing Queue. Will sync automatically when internet returns.");
+        setSyncNotice(
+          "Saved to Offline Billing Queue. Will sync automatically when internet returns."
+        );
         return;
       }
 
@@ -372,7 +409,9 @@ export default function BillingPage() {
       });
       await refreshOfflineQueue();
       setCart([]);
-      setSyncNotice("Connection lost — Bill safely queued offline for idempotent sync.");
+      setSyncNotice(
+        "Connection lost — Bill safely queued offline for idempotent sync."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -382,7 +421,8 @@ export default function BillingPage() {
     (code: string) => {
       const clean = code.trim().toUpperCase();
       const exact = variants.find(
-        (v) => v.barcode?.toUpperCase() === clean || v.sku.toUpperCase() === clean
+        (v) =>
+          v.barcode?.toUpperCase() === clean || v.sku.toUpperCase() === clean
       );
       if (exact) {
         addVariantToCart(exact);
@@ -414,9 +454,11 @@ export default function BillingPage() {
   }, [shopUpi, totals.finalTotalPaise]);
 
   return (
-    <ErpShell onRealtimeEvent={(ev) => {
-      if (ev.eventType === "stock.updated") loadCatalog();
-    }}>
+    <ErpShell
+      onRealtimeEvent={(ev) => {
+        if (ev.eventType === "stock.updated") loadCatalog();
+      }}
+    >
       <div className="space-y-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -424,7 +466,11 @@ export default function BillingPage() {
               Fast Counter Billing (POS)
             </h1>
             <p className="text-xs text-slate-500">
-              Press <kbd className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold dark:bg-slate-800">F2</kbd> to scan barcode or search SKUs • Offline-tolerant queue active
+              Press{" "}
+              <kbd className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold dark:bg-slate-800">
+                F2
+              </kbd>{" "}
+              to scan barcode or search SKUs • Offline-tolerant queue active
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -439,14 +485,17 @@ export default function BillingPage() {
               <History className="h-4 w-4" />
               Recent Bills / Reprint
             </button>
-            {offlineQueue.some((b) => b.status === "PENDING" || b.status === "CONFLICT") && (
+            {offlineQueue.some(
+              (b) => b.status === "PENDING" || b.status === "CONFLICT"
+            ) && (
               <button
                 type="button"
                 onClick={handleManualSync}
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Sync Offline Queue ({offlineQueue.filter((b) => b.status === "PENDING").length})
+                Sync Offline Queue (
+                {offlineQueue.filter((b) => b.status === "PENDING").length})
               </button>
             )}
           </div>
@@ -458,14 +507,21 @@ export default function BillingPage() {
               <WifiOff className="h-4 w-4 shrink-0" />
               <span>{syncNotice}</span>
             </div>
-            <button type="button" onClick={() => setSyncNotice(null)} className="text-xs font-bold underline">
+            <button
+              type="button"
+              onClick={() => setSyncNotice(null)}
+              className="text-xs font-bold underline"
+            >
               Dismiss
             </button>
           </div>
         )}
 
         {errorMsg && (
-          <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -543,7 +599,9 @@ export default function BillingPage() {
                         <span className="tabular-nums text-sm font-bold text-slate-900 dark:text-white">
                           {inr(displayPrice)}
                         </span>
-                        <span className="text-[11px] text-slate-500">GST {v.item.gstPercent}%</span>
+                        <span className="text-[11px] text-slate-500">
+                          GST {v.item.gstPercent}%
+                        </span>
                       </div>
                     </button>
                   );
@@ -557,7 +615,10 @@ export default function BillingPage() {
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="bill-customer" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label
+                    htmlFor="bill-customer"
+                    className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  >
                     Customer (Grahak)
                   </label>
                   <select
@@ -575,16 +636,25 @@ export default function BillingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="bill-tier" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label
+                    htmlFor="bill-tier"
+                    className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  >
                     Pricing Mode
                   </label>
                   <select
                     id="bill-tier"
                     value={pricingTierOverride}
-                    onChange={(e) => setPricingTierOverride(e.target.value as typeof pricingTierOverride)}
+                    onChange={(e) =>
+                      setPricingTierOverride(
+                        e.target.value as typeof pricingTierOverride
+                      )
+                    }
                     className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm dark:border-slate-700 dark:bg-slate-800"
                   >
-                    <option value="AUTO">Auto ({selectedCustomer?.pricingTier || "RETAIL"})</option>
+                    <option value="AUTO">
+                      Auto ({selectedCustomer?.pricingTier || "RETAIL"})
+                    </option>
                     <option value="RETAIL">Retail</option>
                     <option value="WHOLESALE">Wholesale</option>
                     <option value="BULK">Bulk</option>
@@ -617,7 +687,8 @@ export default function BillingPage() {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                            {line.variant.item.name} ({line.variant.variantName})
+                            {line.variant.item.name} ({line.variant.variantName}
+                            )
                           </p>
                           <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
                             <span>{line.variant.sku}</span>
@@ -627,7 +698,12 @@ export default function BillingPage() {
                               aria-label={`Rate for ${line.variant.sku}`}
                               value={paiseToRupeesInput(unitPaise)}
                               onChange={(e) => {
-                                const val = Math.max(0, Math.round((Number(e.target.value) || 0) * 100));
+                                const val = Math.max(
+                                  0,
+                                  Math.round(
+                                    (Number(e.target.value) || 0) * 100
+                                  )
+                                );
                                 setCart((prev) =>
                                   prev.map((c) =>
                                     c.variant.id === line.variant.id
@@ -683,7 +759,11 @@ export default function BillingPage() {
                             type="button"
                             aria-label="Remove item"
                             onClick={() =>
-                              setCart((prev) => prev.filter((c) => c.variant.id !== line.variant.id))
+                              setCart((prev) =>
+                                prev.filter(
+                                  (c) => c.variant.id !== line.variant.id
+                                )
+                              )
                             }
                             className="flex h-8 w-8 items-center justify-center rounded text-red-600 hover:bg-red-50"
                           >
@@ -700,11 +780,15 @@ export default function BillingPage() {
               <div className="mt-3 space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600 dark:text-slate-300">
                   <span>Taxable Subtotal</span>
-                  <span className="tabular-nums font-semibold">{inr(totals.subtotalPaise)}</span>
+                  <span className="tabular-nums font-semibold">
+                    {inr(totals.subtotalPaise)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-300">
                   <span>GST ({isInterState ? "IGST" : "CGST + SGST"})</span>
-                  <span className="tabular-nums font-semibold">{inr(totals.taxPaise)}</span>
+                  <span className="tabular-nums font-semibold">
+                    {inr(totals.taxPaise)}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-slate-600 dark:text-slate-300">
@@ -738,13 +822,18 @@ export default function BillingPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor="pay-mode" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  <label
+                    htmlFor="pay-mode"
+                    className="mb-1 block text-[11px] font-semibold text-slate-600"
+                  >
                     Payment Mode
                   </label>
                   <select
                     id="pay-mode"
                     value={paymentMode}
-                    onChange={(e) => setPaymentMode(e.target.value as typeof paymentMode)}
+                    onChange={(e) =>
+                      setPaymentMode(e.target.value as typeof paymentMode)
+                    }
                     className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   >
                     <option value="CASH">Cash</option>
@@ -756,7 +845,10 @@ export default function BillingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="paid-amt" className="mb-1 block text-[11px] font-semibold text-slate-600">
+                  <label
+                    htmlFor="paid-amt"
+                    className="mb-1 block text-[11px] font-semibold text-slate-600"
+                  >
                     Paid Now (₹)
                   </label>
                   <input
@@ -776,7 +868,9 @@ export default function BillingPage() {
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setPaidRupees(paiseToRupeesInput(totals.finalTotalPaise))}
+                    onClick={() =>
+                      setPaidRupees(paiseToRupeesInput(totals.finalTotalPaise))
+                    }
                     className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200"
                   >
                     Full Paid
@@ -819,7 +913,11 @@ export default function BillingPage() {
                   </div>
                   {showQr && upiUri && (
                     <div className="flex justify-center pt-1">
-                      <UpiQrCode uri={upiUri} size={150} label={`Pay ${inr(totals.finalTotalPaise)}`} />
+                      <UpiQrCode
+                        uri={upiUri}
+                        size={150}
+                        label={`Pay ${inr(totals.finalTotalPaise)}`}
+                      />
                     </div>
                   )}
                 </div>
@@ -831,7 +929,9 @@ export default function BillingPage() {
                 onClick={handleSubmitBill}
                 className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800 disabled:opacity-50"
               >
-                {submitting ? "Generating Bill..." : "Generate Bill (Bill Banao)"}
+                {submitting
+                  ? "Generating Bill..."
+                  : "Generate Bill (Bill Banao)"}
               </button>
             </div>
 
@@ -850,10 +950,13 @@ export default function BillingPage() {
                       <div>
                         <p className="font-semibold">{q.customerName}</p>
                         <p className="text-[11px] text-slate-500">
-                          {inr(q.estimatedTotalPaise)} • <span className="font-bold">{q.status}</span>
+                          {inr(q.estimatedTotalPaise)} •{" "}
+                          <span className="font-bold">{q.status}</span>
                         </p>
                         {q.errorMessage && (
-                          <p className="text-[11px] text-red-600">{q.errorMessage}</p>
+                          <p className="text-[11px] text-red-600">
+                            {q.errorMessage}
+                          </p>
                         )}
                       </div>
                       <button
@@ -884,14 +987,18 @@ export default function BillingPage() {
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     Invoice {lastCreatedSale.invoiceNumber} Ready
                   </h2>
-                  <p className="text-xs text-slate-500">{lastCreatedSale.customer.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {lastCreatedSale.customer.name}
+                  </p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-sm dark:bg-slate-800">
                 <div className="flex justify-between">
                   <span>Grand Total</span>
-                  <span className="tabular-nums font-bold">{inr(lastCreatedSale.grandTotalPaise)}</span>
+                  <span className="tabular-nums font-bold">
+                    {inr(lastCreatedSale.grandTotalPaise)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Paid</span>
@@ -908,7 +1015,9 @@ export default function BillingPage() {
               </div>
 
               {lastCreatedSale.lateFeePolicyMsg && (
-                <p className="mt-2 text-[11px] text-slate-500">{lastCreatedSale.lateFeePolicyMsg}</p>
+                <p className="mt-2 text-[11px] text-slate-500">
+                  {lastCreatedSale.lateFeePolicyMsg}
+                </p>
               )}
 
               <div className="mt-5 grid grid-cols-2 gap-2">
@@ -992,13 +1101,17 @@ export default function BillingPage() {
               </div>
               <div className="max-h-80 divide-y overflow-y-auto text-xs">
                 {recentBills.map((b) => (
-                  <div key={b.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div
+                    key={b.id}
+                    className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
                     <div>
                       <p className="font-bold text-slate-900 dark:text-white">
                         {b.invoiceNumber} • {b.customer.name}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        {formatDateTime(b.createdAt)} • Total {inr(b.grandTotalPaise)} • Due {inr(b.duePaise)}
+                        {formatDateTime(b.createdAt)} • Total{" "}
+                        {inr(b.grandTotalPaise)} • Due {inr(b.duePaise)}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">

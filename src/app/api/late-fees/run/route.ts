@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { runLateFeeJobForBranch } from "@/server/services/late-fee.service";
 

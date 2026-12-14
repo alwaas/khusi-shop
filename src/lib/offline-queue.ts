@@ -50,7 +50,9 @@ function openOfflineDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function enqueueOfflineBill(bill: OfflineQueuedBill): Promise<void> {
+export async function enqueueOfflineBill(
+  bill: OfflineQueuedBill
+): Promise<void> {
   const db = await openOfflineDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(QUEUE_STORE, "readwrite");
@@ -96,7 +98,9 @@ export async function updateOfflineBillStatus(
   db.close();
 }
 
-export async function removeOfflineBill(clientOperationId: string): Promise<void> {
+export async function removeOfflineBill(
+  clientOperationId: string
+): Promise<void> {
   const db = await openOfflineDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(QUEUE_STORE, "readwrite");
@@ -107,12 +111,19 @@ export async function removeOfflineBill(clientOperationId: string): Promise<void
   db.close();
 }
 
-export async function saveCatalogSnapshot(key: string, data: unknown): Promise<void> {
+export async function saveCatalogSnapshot(
+  key: string,
+  data: unknown
+): Promise<void> {
   if (typeof indexedDB === "undefined") return;
   const db = await openOfflineDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(SNAPSHOT_STORE, "readwrite");
-    tx.objectStore(SNAPSHOT_STORE).put({ key, data, updatedAt: new Date().toISOString() });
+    tx.objectStore(SNAPSHOT_STORE).put({
+      key,
+      data,
+      updatedAt: new Date().toISOString(),
+    });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
@@ -132,7 +143,11 @@ export async function loadCatalogSnapshot<T>(key: string): Promise<T | null> {
   return res?.data ?? null;
 }
 
-let activeSyncPromise: Promise<{ synced: number; conflicts: number; failed: number }> | null = null;
+let activeSyncPromise: Promise<{
+  synced: number;
+  conflicts: number;
+  failed: number;
+}> | null = null;
 
 /**
  * Synchronizes PENDING offline bills against POST /api/sales with strict idempotency,
@@ -176,7 +191,11 @@ async function runSyncInternal(): Promise<{
         const errBody = await res.json().catch(() => ({}));
         const msg = errBody?.error?.message || `HTTP ${res.status}`;
         if (res.status === 409 || res.status === 400) {
-          await updateOfflineBillStatus(bill.clientOperationId, "CONFLICT", msg);
+          await updateOfflineBillStatus(
+            bill.clientOperationId,
+            "CONFLICT",
+            msg
+          );
           conflicts++;
         } else {
           await updateOfflineBillStatus(bill.clientOperationId, "FAILED", msg);

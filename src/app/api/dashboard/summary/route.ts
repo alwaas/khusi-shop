@@ -13,42 +13,52 @@ export async function GET() {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
-    const [todaySalesAgg, duesAgg, pendingUtrs, lowStock, recentSales, announcements] =
-      await Promise.all([
-        prisma.sale.aggregate({
-          where: { branchId, status: { not: "VOID" }, createdAt: { gte: startOfDay } },
-          _sum: { grandTotalPaise: true },
-          _count: { id: true },
-        }),
-        prisma.customer.aggregate({
-          where: { branchId, isWalkIn: false, currentBalancePaise: { gt: 0n } },
-          _sum: { currentBalancePaise: true },
-        }),
-        prisma.payment.count({
-          where: { branchId, status: "PENDING_VERIFICATION" },
-        }),
-        getLowStockSummary(branchId),
-        prisma.sale.findMany({
-          where: { branchId },
-          select: {
-            id: true,
-            invoiceNumber: true,
-            grandTotalPaise: true,
-            duePaise: true,
-            status: true,
-            createdAt: true,
-            customer: { select: { name: true } },
-          },
-          orderBy: { createdAt: "desc" },
-          take: 6,
-        }),
-        prisma.announcement.findMany({
-          where: { branchId, isActive: true },
-          select: { id: true, title: true, message: true, isOffer: true },
-          orderBy: { createdAt: "desc" },
-          take: 3,
-        }),
-      ]);
+    const [
+      todaySalesAgg,
+      duesAgg,
+      pendingUtrs,
+      lowStock,
+      recentSales,
+      announcements,
+    ] = await Promise.all([
+      prisma.sale.aggregate({
+        where: {
+          branchId,
+          status: { not: "VOID" },
+          createdAt: { gte: startOfDay },
+        },
+        _sum: { grandTotalPaise: true },
+        _count: { id: true },
+      }),
+      prisma.customer.aggregate({
+        where: { branchId, isWalkIn: false, currentBalancePaise: { gt: 0n } },
+        _sum: { currentBalancePaise: true },
+      }),
+      prisma.payment.count({
+        where: { branchId, status: "PENDING_VERIFICATION" },
+      }),
+      getLowStockSummary(branchId),
+      prisma.sale.findMany({
+        where: { branchId },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          grandTotalPaise: true,
+          duePaise: true,
+          status: true,
+          createdAt: true,
+          customer: { select: { name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+      }),
+      prisma.announcement.findMany({
+        where: { branchId, isActive: true },
+        select: { id: true, title: true, message: true, isOffer: true },
+        orderBy: { createdAt: "desc" },
+        take: 3,
+      }),
+    ]);
 
     return jsonOk({
       todayRevenuePaise: todaySalesAgg._sum.grandTotalPaise ?? 0n,

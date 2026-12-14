@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { writeAuditLog } from "@/server/audit";
 
@@ -28,7 +32,9 @@ export async function GET() {
   try {
     const user = await requireSessionUser();
     requireShopStaff(user);
-    const settings = await prisma.setting.findUnique({ where: { branchId: user.branchId } });
+    const settings = await prisma.setting.findUnique({
+      where: { branchId: user.branchId },
+    });
     return jsonOk({ settings });
   } catch (err) {
     return jsonError(err);
@@ -55,7 +61,10 @@ export async function PUT(req: NextRequest) {
       action: "SETTINGS_UPDATED",
       entityType: "SETTING",
       entityId: settings.id,
-      metadata: { allowNegativeStock: settings.allowNegativeStock, upiVpa: settings.upiVpa },
+      metadata: {
+        allowNegativeStock: settings.allowNegativeStock,
+        upiVpa: settings.upiVpa,
+      },
     });
 
     return jsonOk({ settings });

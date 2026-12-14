@@ -80,7 +80,7 @@ export function resolvePermissions(
 ): Permission[] {
   const base = Array.isArray(rolePermissionsJson)
     ? (rolePermissionsJson as Permission[])
-    : DEFAULT_ROLE_PERMISSIONS[roleCode] ?? [];
+    : (DEFAULT_ROLE_PERMISSIONS[roleCode] ?? []);
 
   if (customPermissionsJson && typeof customPermissionsJson === "object") {
     const custom = customPermissionsJson as {
@@ -100,15 +100,26 @@ export function hasPermission(user: AuthUser, permission: Permission): boolean {
   return user.permissions.includes(permission);
 }
 
-export function requirePermission(user: AuthUser, permission: Permission): void {
+export function requirePermission(
+  user: AuthUser,
+  permission: Permission
+): void {
   if (!hasPermission(user, permission)) {
-    throw new AppError(403, "FORBIDDEN", `Missing required permission: ${permission}`);
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      `Missing required permission: ${permission}`
+    );
   }
 }
 
 export function requireShopStaff(user: AuthUser): void {
   if (user.roleCode === "CUSTOMER") {
-    throw new AppError(403, "FORBIDDEN", "Customer portal accounts cannot access shop ERP routes");
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "Customer portal accounts cannot access shop ERP routes"
+    );
   }
 }
 
@@ -116,8 +127,13 @@ export function requireShopStaff(user: AuthUser): void {
  * Strips purchase cost and profit fields from variant DTOs if user lacks VIEW_PURCHASE_COST.
  */
 export function sanitizeVariantForUser<
-  T extends { purchasePricePaise?: bigint | number | null }
->(variant: T, user: AuthUser): Omit<T, "purchasePricePaise"> & { purchasePricePaise?: bigint | number | null } {
+  T extends { purchasePricePaise?: bigint | number | null },
+>(
+  variant: T,
+  user: AuthUser
+): Omit<T, "purchasePricePaise"> & {
+  purchasePricePaise?: bigint | number | null;
+} {
   if (hasPermission(user, PERMISSIONS.VIEW_PURCHASE_COST)) {
     return variant;
   }

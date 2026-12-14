@@ -13,17 +13,17 @@
   - Phase 5 (Test Execution & Defect Fixing): 100%
   - Phase 6 (Production Deployment & Docs): 100% (local Docker CLI execution noted in `BLK-001`)
   - Phase 7 (Maintenance, Handover & v1.1–v1.3 Upgrades): 100%
-- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `next build` (exit 0, 56 static/dynamic routes)
+- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `prettier --check` + `next build` (exit 0, 56 static/dynamic routes)
 - **Last Successful Test Run:**
   - Vitest Unit & Integration: 35/35 passed (`pnpm run test:coverage`)
   - Playwright E2E (Desktop Chrome & Mobile Pixel 5): 14/14 passed (`pnpm run test:e2e`)
-  - Load Test: 600/600 requests, 0 errors, 20-user p95 = 261.27 ms (`pnpm run test:load`)
-  - Security Probes: 6/6 passed (`tests/load/security-probe.mjs`)
-  - Backup/Restore Drill: Verified into `khusi_erp_restore_verify` (`0` mismatches)
+  - Load Test: 600/600 requests, 0 errors, 20-user RPS = 82.62, p50 = 210.43 ms, p95 = 376.66 ms (`pnpm run test:load`)
+  - Security Probes: All extended v1.0–v1.3 OWASP probes passed (`tests/load/security-probe.mjs`)
+  - Backup/Restore Drill: Verified into `khusi_erp_restore_verify` (`159,321` bytes, `0` mismatches)
 - **Open Defects:** 0
 - **Security Issues:** 0 runtime vulnerabilities (6 upstream transitive advisories in `pnpm audit --prod` documented)
 - **Blockers:** `BLK-001` (Docker CLI absent on local Windows workstation; mitigated via full Compose/Caddy/Dockerfile authoring + local PG 18.3 runtime verification)
-- **Last Completed Task:** T-032 (v1.3.0 Thermal 80mm Receipt, E-Way Bill JSON, Camera Barcode Scanner, Reprint Drawer & Capacitor Config Verified)
+- **Last Completed Task:** T-032 + Non-Functional Verification & Formatting Sync (`v1.3.0`)
 - **Next Task:** Ready for daily shop operations / production deployment
-- **Last Verified Git Commit:** Pending v1.3.0 commit
-- **Timestamp of Last Progress Update:** 2026-12-14T20:10:00+05:30
+- **Last Verified Git Commit:** Pending final polish commit
+- **Timestamp of Last Progress Update:** 2026-12-14T20:42:00+05:30

@@ -78,7 +78,9 @@ export default function InventoryPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [adjustTarget, setAdjustTarget] = useState<VariantRow | null>(null);
-  const [adjType, setAdjType] = useState<"MANUAL_ADJUSTMENT" | "DAMAGE_OUT">("MANUAL_ADJUSTMENT");
+  const [adjType, setAdjType] = useState<"MANUAL_ADJUSTMENT" | "DAMAGE_OUT">(
+    "MANUAL_ADJUSTMENT"
+  );
   const [adjDelta, setAdjDelta] = useState("1");
   const [adjReason, setAdjReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -179,7 +181,10 @@ export default function InventoryPage() {
   };
 
   const handlePrintLabels = async () => {
-    const ids = selectedIds.length > 0 ? selectedIds : variants.slice(0, 12).map((v) => v.id);
+    const ids =
+      selectedIds.length > 0
+        ? selectedIds
+        : variants.slice(0, 12).map((v) => v.id);
     const res = await fetch("/api/variants/labels/pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -193,16 +198,23 @@ export default function InventoryPage() {
   };
 
   const sharePurchaseListWhatsApp = () => {
-    const redItems = lowStock.items.filter((i) => i.health !== "GREEN").slice(0, 20);
-    const lines = redItems.map((i) => `- ${i.itemName} (${i.variantName}) [${i.sku}]: Order ${i.suggestedOrderQty} pcs`);
+    const redItems = lowStock.items
+      .filter((i) => i.health !== "GREEN")
+      .slice(0, 20);
+    const lines = redItems.map(
+      (i) =>
+        `- ${i.itemName} (${i.variantName}) [${i.sku}]: Order ${i.suggestedOrderQty} pcs`
+    );
     const text = `Khusi Mobile Shop - Purchase Order List:\n${lines.join("\n")}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
   return (
-    <ErpShell onRealtimeEvent={(ev) => {
-      if (ev.eventType === "stock.updated") loadData();
-    }}>
+    <ErpShell
+      onRealtimeEvent={(ev) => {
+        if (ev.eventType === "stock.updated") loadData();
+      }}
+    >
       <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -210,7 +222,8 @@ export default function InventoryPage() {
               Inventory & Stock Ledger
             </h1>
             <p className="text-xs text-slate-500">
-              Append-only stock movements, realtime stock sync & supplier purchase planning
+              Append-only stock movements, realtime stock sync & supplier
+              purchase planning
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -316,7 +329,10 @@ export default function InventoryPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {variants.map((v) => (
-                    <tr key={v.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <tr
+                      key={v.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                    >
                       <td className="p-3">
                         <label className="flex items-center gap-2">
                           <input
@@ -324,24 +340,33 @@ export default function InventoryPage() {
                             checked={selectedIds.includes(v.id)}
                             onChange={(e) =>
                               setSelectedIds((prev) =>
-                                e.target.checked ? [...prev, v.id] : prev.filter((id) => id !== v.id)
+                                e.target.checked
+                                  ? [...prev, v.id]
+                                  : prev.filter((id) => id !== v.id)
                               )
                             }
                           />
                           <div>
-                            <p className="font-bold text-blue-700 dark:text-blue-400">{v.sku}</p>
-                            <p className="text-[11px] text-slate-400">{v.barcode || "-"}</p>
+                            <p className="font-bold text-blue-700 dark:text-blue-400">
+                              {v.sku}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              {v.barcode || "-"}
+                            </p>
                           </div>
                         </label>
                       </td>
                       <td className="p-3">
-                        <p className="font-semibold text-slate-900 dark:text-white">{v.item.name}</p>
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {v.item.name}
+                        </p>
                         <p className="text-[11px] text-slate-500">
                           {v.variantName} • {v.colour} • {v.qualityGrade}
                         </p>
                       </td>
                       <td className="p-3 text-slate-600 dark:text-slate-300">
-                        {v.item.brand.name} / {v.item.model?.name ?? "Universal"}
+                        {v.item.brand.name} /{" "}
+                        {v.item.model?.name ?? "Universal"}
                       </td>
                       <td className="tabular-nums p-3 text-right font-semibold">
                         {inr(v.retailPricePaise)}
@@ -397,20 +422,30 @@ export default function InventoryPage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {movements.map((m) => (
                   <tr key={m.id}>
-                    <td className="p-3 text-slate-500">{formatDateTime(m.createdAt)}</td>
+                    <td className="p-3 text-slate-500">
+                      {formatDateTime(m.createdAt)}
+                    </td>
                     <td className="p-3 font-semibold">{m.movementType}</td>
                     <td className="p-3">
-                      <span className="font-bold text-blue-700">{m.variant.sku}</span> —{" "}
-                      {m.variant.item.name}
+                      <span className="font-bold text-blue-700">
+                        {m.variant.sku}
+                      </span>{" "}
+                      — {m.variant.item.name}
                     </td>
                     <td
                       className={`tabular-nums p-3 text-right font-bold ${
-                        m.quantityDelta > 0 ? "text-emerald-700" : "text-red-700"
+                        m.quantityDelta > 0
+                          ? "text-emerald-700"
+                          : "text-red-700"
                       }`}
                     >
-                      {m.quantityDelta > 0 ? `+${m.quantityDelta}` : m.quantityDelta}
+                      {m.quantityDelta > 0
+                        ? `+${m.quantityDelta}`
+                        : m.quantityDelta}
                     </td>
-                    <td className="tabular-nums p-3 text-right font-semibold">{m.balanceAfter}</td>
+                    <td className="tabular-nums p-3 text-right font-semibold">
+                      {m.balanceAfter}
+                    </td>
                     <td className="p-3 text-slate-600">{m.reason || "-"}</td>
                     <td className="p-3 text-slate-500">{m.performedBy.name}</td>
                   </tr>
@@ -515,7 +550,9 @@ export default function InventoryPage() {
               className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900"
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-bold">Add Mobile Accessory Item & Variant</h2>
+                <h2 className="text-lg font-bold">
+                  Add Mobile Accessory Item & Variant
+                </h2>
                 <button type="button" onClick={() => setShowAddModal(false)}>
                   <X className="h-5 w-5" />
                 </button>
@@ -525,44 +562,58 @@ export default function InventoryPage() {
                   required
                   placeholder="Product Name (e.g. 11D Glass)"
                   value={newForm.name}
-                  onChange={(e) => setNewForm({ ...newForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, name: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm sm:col-span-2 dark:bg-slate-800"
                 />
                 <input
                   required
                   placeholder="SKU (e.g. KH-2001)"
                   value={newForm.sku}
-                  onChange={(e) => setNewForm({ ...newForm, sku: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, sku: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   placeholder="Barcode (Optional)"
                   value={newForm.barcode}
-                  onChange={(e) => setNewForm({ ...newForm, barcode: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, barcode: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   placeholder="Brand"
                   value={newForm.brandName}
-                  onChange={(e) => setNewForm({ ...newForm, brandName: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, brandName: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   placeholder="Model"
                   value={newForm.modelName}
-                  onChange={(e) => setNewForm({ ...newForm, modelName: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, modelName: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   placeholder="Category"
                   value={newForm.categoryName}
-                  onChange={(e) => setNewForm({ ...newForm, categoryName: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, categoryName: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   placeholder="Variant / Colour"
                   value={newForm.variantName}
-                  onChange={(e) => setNewForm({ ...newForm, variantName: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, variantName: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -571,7 +622,9 @@ export default function InventoryPage() {
                   step="0.01"
                   placeholder="Purchase Cost ₹"
                   value={newForm.purchasePrice}
-                  onChange={(e) => setNewForm({ ...newForm, purchasePrice: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, purchasePrice: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -580,7 +633,9 @@ export default function InventoryPage() {
                   step="0.01"
                   placeholder="Retail Price ₹"
                   value={newForm.retailPrice}
-                  onChange={(e) => setNewForm({ ...newForm, retailPrice: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, retailPrice: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -589,7 +644,9 @@ export default function InventoryPage() {
                   step="0.01"
                   placeholder="Wholesale Price ₹"
                   value={newForm.wholesalePrice}
-                  onChange={(e) => setNewForm({ ...newForm, wholesalePrice: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, wholesalePrice: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -598,7 +655,9 @@ export default function InventoryPage() {
                   step="0.01"
                   placeholder="Bulk Price ₹"
                   value={newForm.bulkPrice}
-                  onChange={(e) => setNewForm({ ...newForm, bulkPrice: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, bulkPrice: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -606,7 +665,9 @@ export default function InventoryPage() {
                   type="number"
                   placeholder="Opening Stock Qty"
                   value={newForm.openingStockQty}
-                  onChange={(e) => setNewForm({ ...newForm, openingStockQty: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, openingStockQty: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
@@ -614,7 +675,9 @@ export default function InventoryPage() {
                   type="number"
                   placeholder="Reorder Level"
                   value={newForm.reorderLevel}
-                  onChange={(e) => setNewForm({ ...newForm, reorderLevel: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, reorderLevel: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
               </div>
@@ -644,8 +707,12 @@ export default function InventoryPage() {
                   onChange={(e) => setAdjType(e.target.value as typeof adjType)}
                   className="min-h-[40px] w-full rounded-lg border px-3 text-sm dark:bg-slate-800"
                 >
-                  <option value="MANUAL_ADJUSTMENT">Manual Adjustment (+/-)</option>
-                  <option value="DAMAGE_OUT">Damaged Stock Write-Off (-)</option>
+                  <option value="MANUAL_ADJUSTMENT">
+                    Manual Adjustment (+/-)
+                  </option>
+                  <option value="DAMAGE_OUT">
+                    Damaged Stock Write-Off (-)
+                  </option>
                 </select>
                 <input
                   type="number"

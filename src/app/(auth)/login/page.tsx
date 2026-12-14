@@ -67,7 +67,10 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="email"
+              className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Email Address
             </label>
             <div className="relative">
@@ -85,7 +88,10 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="password"
+              className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Password
             </label>
             <div className="relative">
@@ -117,10 +123,26 @@ export default function LoginPage() {
           </p>
           <div className="grid grid-cols-2 gap-1.5">
             {[
-              { label: "Owner", e: "owner@khusishop.local", p: "KhusiOwner@2026" },
-              { label: "Counter Staff", e: "staff@khusishop.local", p: "KhusiStaff@2026" },
-              { label: "Accountant", e: "accountant@khusishop.local", p: "KhusiAcc@2026" },
-              { label: "Customer Portal", e: "suresh.telecom@khusishop.local", p: "KhusiCust@2026" },
+              {
+                label: "Owner",
+                e: "owner@khusishop.local",
+                p: "KhusiOwner@2026",
+              },
+              {
+                label: "Counter Staff",
+                e: "staff@khusishop.local",
+                p: "KhusiStaff@2026",
+              },
+              {
+                label: "Accountant",
+                e: "accountant@khusishop.local",
+                p: "KhusiAcc@2026",
+              },
+              {
+                label: "Customer Portal",
+                e: "suresh.telecom@khusishop.local",
+                p: "KhusiCust@2026",
+              },
             ].map((demo) => (
               <button
                 key={demo.label}

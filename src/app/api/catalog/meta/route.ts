@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 
 export async function GET() {
@@ -10,9 +14,18 @@ export async function GET() {
     const user = await requireSessionUser();
     requireShopStaff(user);
     const [brands, models, categories, suppliers] = await Promise.all([
-      prisma.brand.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
-      prisma.model.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
-      prisma.category.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
+      prisma.brand.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.model.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" },
+      }),
       prisma.supplier.findMany({
         where: { branchId: user.branchId, isActive: true },
         orderBy: { name: "asc" },

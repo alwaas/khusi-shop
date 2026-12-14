@@ -20,10 +20,16 @@ export async function GET(
       throw new AppError(404, "SALE_NOT_FOUND", "Invoice not found");
     }
     if (user.roleCode === "CUSTOMER" && sale.customerId !== user.customerId) {
-      throw new AppError(403, "FORBIDDEN", "You cannot download another customer's receipt");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "You cannot download another customer's receipt"
+      );
     }
 
-    const setting = await prisma.setting.findUnique({ where: { branchId: user.branchId } });
+    const setting = await prisma.setting.findUnique({
+      where: { branchId: user.branchId },
+    });
     const pdfBytes = await generateThermalReceiptPdf({
       shopName: setting?.shopName || "Khusi Mobile Accessories Shop",
       shopAddress: setting?.shopAddress || "",

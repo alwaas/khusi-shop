@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { writeAuditLog } from "@/server/audit";
 import {
   buildNicEinvoiceJson,
@@ -26,7 +30,13 @@ export async function GET(
         where: { id, branchId: user.branchId },
         include: {
           customer: {
-            select: { name: true, phone: true, gstin: true, stateCode: true, address: true },
+            select: {
+              name: true,
+              phone: true,
+              gstin: true,
+              stateCode: true,
+              address: true,
+            },
           },
           items: true,
         },
@@ -113,7 +123,13 @@ export async function POST(
         where: { id, branchId: user.branchId },
         include: {
           customer: {
-            select: { name: true, phone: true, gstin: true, stateCode: true, address: true },
+            select: {
+              name: true,
+              phone: true,
+              gstin: true,
+              stateCode: true,
+              address: true,
+            },
           },
           items: true,
         },

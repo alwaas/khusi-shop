@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { rupeesToPaise } from "@/lib/money";
 import { writeAuditLog } from "@/server/audit";
@@ -24,7 +28,9 @@ export async function GET() {
   try {
     const user = await requireSessionUser();
     requireShopStaff(user);
-    const rule = await prisma.lateFeeRule.findUnique({ where: { branchId: user.branchId } });
+    const rule = await prisma.lateFeeRule.findUnique({
+      where: { branchId: user.branchId },
+    });
     return jsonOk({ rule });
   } catch (err) {
     return jsonError(err);
@@ -74,7 +80,11 @@ export async function PUT(req: NextRequest) {
       action: "LATE_FEE_RULE_UPDATED",
       entityType: "LATE_FEE_RULE",
       entityId: rule.id,
-      metadata: { enabled: rule.enabled, feeType: rule.feeType, rateBps: rule.rateBps },
+      metadata: {
+        enabled: rule.enabled,
+        feeType: rule.feeType,
+        rateBps: rule.rateBps,
+      },
     });
 
     return jsonOk({ rule });

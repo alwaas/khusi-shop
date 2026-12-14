@@ -26,10 +26,16 @@ export async function GET(
     }
 
     if (user.roleCode === "CUSTOMER" && sale.customerId !== user.customerId) {
-      throw new AppError(403, "FORBIDDEN", "You cannot access another customer's invoice");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "You cannot access another customer's invoice"
+      );
     }
 
-    const canSeeCost = user.roleCode !== "CUSTOMER" && hasPermission(user, PERMISSIONS.VIEW_PROFIT);
+    const canSeeCost =
+      user.roleCode !== "CUSTOMER" &&
+      hasPermission(user, PERMISSIONS.VIEW_PROFIT);
     return jsonOk({
       sale: {
         ...sale,

@@ -1,9 +1,12 @@
 /**
  * Client-safe currency and date formatting utilities.
  */
-export function inr(paise: number | string | bigint | null | undefined): string {
+export function inr(
+  paise: number | string | bigint | null | undefined
+): string {
   if (paise === null || paise === undefined) return "₹0.00";
-  const val = typeof paise === "bigint" ? paise : BigInt(Math.round(Number(paise)));
+  const val =
+    typeof paise === "bigint" ? paise : BigInt(Math.round(Number(paise)));
   const neg = val < 0n;
   const abs = neg ? -val : val;
   const wholeStr = (abs / 100n).toString();
@@ -13,13 +16,15 @@ export function inr(paise: number | string | bigint | null | undefined): string 
   if (wholeStr.length > 3) {
     const lastThree = wholeStr.slice(-3);
     const rest = wholeStr.slice(0, -3);
-    formattedWhole = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
+    formattedWhole =
+      rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
   }
   return `${neg ? "-" : ""}₹${formattedWhole}.${fracStr}`;
 }
 
 export function paiseToRupeesInput(paise: number | string | bigint): string {
-  const val = typeof paise === "bigint" ? paise : BigInt(Math.round(Number(paise)));
+  const val =
+    typeof paise === "bigint" ? paise : BigInt(Math.round(Number(paise)));
   const whole = val / 100n;
   const frac = (val < 0n ? -val : val) % 100n;
   return `${whole}.${frac.toString().padStart(2, "0")}`;

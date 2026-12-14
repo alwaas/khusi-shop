@@ -32,8 +32,13 @@ export function CameraBarcodeModal({
 
     const startCamera = async () => {
       try {
-        if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-          setStatusMsg("Camera unavailable in this browser. Type or paste barcode below.");
+        if (
+          typeof navigator === "undefined" ||
+          !navigator.mediaDevices?.getUserMedia
+        ) {
+          setStatusMsg(
+            "Camera unavailable in this browser. Type or paste barcode below."
+          );
           return;
         }
         stream = await navigator.mediaDevices.getUserMedia({
@@ -49,14 +54,25 @@ export function CameraBarcodeModal({
           await videoRef.current.play().catch(() => {});
         }
 
-        const win = window as unknown as { BarcodeDetector?: BarcodeDetectorCtor };
+        const win = window as unknown as {
+          BarcodeDetector?: BarcodeDetectorCtor;
+        };
         if (!win.BarcodeDetector) {
-          setStatusMsg("Live camera preview active. Browser lacks BarcodeDetector API; type code below.");
+          setStatusMsg(
+            "Live camera preview active. Browser lacks BarcodeDetector API; type code below."
+          );
           return;
         }
 
         const detector = new win.BarcodeDetector({
-          formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "upc_a"],
+          formats: [
+            "ean_13",
+            "ean_8",
+            "code_128",
+            "code_39",
+            "qr_code",
+            "upc_a",
+          ],
         });
         setStatusMsg("Point camera at product barcode or QR code...");
 
@@ -80,7 +96,9 @@ export function CameraBarcodeModal({
         timerId = window.setTimeout(tick, 300);
       } catch {
         if (!cancelled) {
-          setStatusMsg("Camera permission denied or no camera found. Type barcode below.");
+          setStatusMsg(
+            "Camera permission denied or no camera found. Type barcode below."
+          );
         }
       }
     };
@@ -116,7 +134,12 @@ export function CameraBarcodeModal({
         </div>
 
         <div className="overflow-hidden rounded-xl bg-slate-950">
-          <video ref={videoRef} playsInline muted className="h-52 w-full object-cover" />
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className="h-52 w-full object-cover"
+          />
         </div>
         <p className="text-xs text-slate-500">{statusMsg}</p>
 

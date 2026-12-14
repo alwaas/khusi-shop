@@ -1,4 +1,9 @@
-import { LedgerEntryType, PaymentMode, PaymentStatus, SaleStatus } from "@prisma/client";
+import {
+  LedgerEntryType,
+  PaymentMode,
+  PaymentStatus,
+  SaleStatus,
+} from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
 import { type AuthUser } from "../rbac";
@@ -27,7 +32,11 @@ export async function submitPayment(
   ipAddress?: string | null
 ) {
   if (input.amountPaise <= 0n) {
-    throw new AppError(400, "INVALID_PAYMENT_AMOUNT", "Payment amount must be greater than zero");
+    throw new AppError(
+      400,
+      "INVALID_PAYMENT_AMOUNT",
+      "Payment amount must be greater than zero"
+    );
   }
 
   const existing = await prisma.payment.findUnique({
@@ -55,7 +64,11 @@ export async function submitPayment(
     }
 
     if (actor.roleCode === "CUSTOMER" && actor.customerId !== customer.id) {
-      throw new AppError(403, "FORBIDDEN", "You can only submit payments for your own account");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "You can only submit payments for your own account"
+      );
     }
 
     if (input.saleId) {
@@ -63,7 +76,11 @@ export async function submitPayment(
         where: { id: input.saleId, branchId, customerId: customer.id },
       });
       if (!sale) {
-        throw new AppError(404, "SALE_NOT_FOUND", "Linked invoice not found for this customer");
+        throw new AppError(
+          404,
+          "SALE_NOT_FOUND",
+          "Linked invoice not found for this customer"
+        );
       }
     }
 
@@ -104,7 +121,9 @@ export async function submitPayment(
       {
         branchId,
         actorUserId: actor.id,
-        action: canAutoVerify ? "PAYMENT_RECORDED_VERIFIED" : "PAYMENT_SUBMITTED_PENDING",
+        action: canAutoVerify
+          ? "PAYMENT_RECORDED_VERIFIED"
+          : "PAYMENT_SUBMITTED_PENDING",
         entityType: "PAYMENT",
         entityId: payment.id,
         metadata: {
@@ -147,7 +166,9 @@ async function applyVerifiedPaymentEffectsTx(
     throw new AppError(404, "PAYMENT_NOT_FOUND", "Payment not found");
   }
 
-  const customer = await tx.customer.findUnique({ where: { id: payment.customerId } });
+  const customer = await tx.customer.findUnique({
+    where: { id: payment.customerId },
+  });
   if (!customer) {
     throw new AppError(404, "CUSTOMER_NOT_FOUND", "Customer not found");
   }
@@ -171,7 +192,10 @@ async function applyVerifiedPaymentEffectsTx(
   if (payment.saleId) {
     const sale = await tx.sale.findUnique({ where: { id: payment.saleId } });
     if (sale && sale.duePaise > 0n) {
-      const alloc = remainingToAllocate < sale.duePaise ? remainingToAllocate : sale.duePaise;
+      const alloc =
+        remainingToAllocate < sale.duePaise
+          ? remainingToAllocate
+          : sale.duePaise;
       const newPaid = sale.paidPaise + alloc;
       const newDue = sale.duePaise - alloc;
       await tx.sale.update({
@@ -197,7 +221,10 @@ async function applyVerifiedPaymentEffectsTx(
 
     for (const sale of openSales) {
       if (remainingToAllocate <= 0n) break;
-      const alloc = remainingToAllocate < sale.duePaise ? remainingToAllocate : sale.duePaise;
+      const alloc =
+        remainingToAllocate < sale.duePaise
+          ? remainingToAllocate
+          : sale.duePaise;
       const newPaid = sale.paidPaise + alloc;
       const newDue = sale.duePaise - alloc;
       await tx.sale.update({
@@ -239,7 +266,13 @@ export async function verifyOrRejectPayment(
 ) {
   return prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<
-      Array<{ id: string; status: PaymentStatus; branchId: string; customerId: string; amountPaise: bigint }>
+      Array<{
+        id: string;
+        status: PaymentStatus;
+        branchId: string;
+        customerId: string;
+        amountPaise: bigint;
+      }>
     >`
       SELECT id, status, "branchId", "customerId", "amountPaise"
       FROM payments
@@ -251,7 +284,11 @@ export async function verifyOrRejectPayment(
       throw new AppError(404, "PAYMENT_NOT_FOUND", "Payment record not found");
     }
     if (payment.status !== PaymentStatus.PENDING_VERIFICATION) {
-      throw new AppError(409, "PAYMENT_ALREADY_PROCESSED", `Payment is already ${payment.status}`);
+      throw new AppError(
+        409,
+        "PAYMENT_ALREADY_PROCESSED",
+        `Payment is already ${payment.status}`
+      );
     }
 
     if (input.decision === "REJECT") {
@@ -261,7 +298,8 @@ export async function verifyOrRejectPayment(
           status: PaymentStatus.REJECTED,
           verifiedByUserId: actor.id,
           verifiedAt: new Date(),
-          rejectedReason: input.rejectedReason?.trim() || "Reference could not be verified",
+          rejectedReason:
+            input.rejectedReason?.trim() || "Reference could not be verified",
         },
       });
 

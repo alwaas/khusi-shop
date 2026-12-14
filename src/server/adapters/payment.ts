@@ -40,7 +40,9 @@ export class FreeUpiManualProvider implements PaymentProvider {
   public readonly id = "free-upi-manual";
   public readonly enabled = true;
 
-  async createPaymentIntent(input: PaymentIntentInput): Promise<PaymentIntentOutput> {
+  async createPaymentIntent(
+    input: PaymentIntentInput
+  ): Promise<PaymentIntentOutput> {
     const upiDeepLink = buildUpiDeepLink({
       vpa: input.vpa,
       payeeName: input.payeeName,
@@ -63,10 +65,14 @@ export class RazorpayStubProvider implements PaymentProvider {
   public readonly id = "razorpay";
 
   get enabled(): boolean {
-    return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    return Boolean(
+      process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+    );
   }
 
-  async createPaymentIntent(input: PaymentIntentInput): Promise<PaymentIntentOutput> {
+  async createPaymentIntent(
+    input: PaymentIntentInput
+  ): Promise<PaymentIntentOutput> {
     if (!this.enabled) {
       return {
         provider: this.id,
@@ -86,22 +92,51 @@ export class RazorpayStubProvider implements PaymentProvider {
     };
   }
 
-  verifyWebhookSignature(rawBody: string, signature: string | null): PaymentWebhookVerification {
+  verifyWebhookSignature(
+    rawBody: string,
+    signature: string | null
+  ): PaymentWebhookVerification {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
     if (!secret) {
-      return { valid: false, provider: this.id, reason: "RAZORPAY_WEBHOOK_SECRET not configured" };
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "RAZORPAY_WEBHOOK_SECRET not configured",
+      };
     }
     if (!signature) {
-      return { valid: false, provider: this.id, reason: "Missing X-Razorpay-Signature header" };
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "Missing X-Razorpay-Signature header",
+      };
     }
-    const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+    const expected = crypto
+      .createHmac("sha256", secret)
+      .update(rawBody)
+      .digest("hex");
     const sigBuf = Buffer.from(signature, "utf8");
     const expBuf = Buffer.from(expected, "utf8");
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return { valid: false, provider: this.id, reason: "Invalid Razorpay HMAC signature" };
+    if (
+      sigBuf.length !== expBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expBuf)
+    ) {
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "Invalid Razorpay HMAC signature",
+      };
     }
     const parsed = JSON.parse(rawBody) as {
-      payload?: { payment?: { entity?: { notes?: { internalPaymentId?: string }; acquirer_data?: { rrn?: string }; amount?: number } } };
+      payload?: {
+        payment?: {
+          entity?: {
+            notes?: { internalPaymentId?: string };
+            acquirer_data?: { rrn?: string };
+            amount?: number;
+          };
+        };
+      };
     };
     const entity = parsed.payload?.payment?.entity;
     return {
@@ -109,7 +144,8 @@ export class RazorpayStubProvider implements PaymentProvider {
       provider: this.id,
       paymentId: entity?.notes?.internalPaymentId,
       utrReference: entity?.acquirer_data?.rrn,
-      amountPaise: entity?.amount !== undefined ? BigInt(entity.amount) : undefined,
+      amountPaise:
+        entity?.amount !== undefined ? BigInt(entity.amount) : undefined,
     };
   }
 }
@@ -118,10 +154,14 @@ export class CashfreeStubProvider implements PaymentProvider {
   public readonly id = "cashfree";
 
   get enabled(): boolean {
-    return Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
+    return Boolean(
+      process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY
+    );
   }
 
-  async createPaymentIntent(input: PaymentIntentInput): Promise<PaymentIntentOutput> {
+  async createPaymentIntent(
+    input: PaymentIntentInput
+  ): Promise<PaymentIntentOutput> {
     if (!this.enabled) {
       return {
         provider: this.id,
@@ -148,10 +188,18 @@ export class CashfreeStubProvider implements PaymentProvider {
   ): PaymentWebhookVerification {
     const secret = process.env.CASHFREE_SECRET_KEY;
     if (!secret) {
-      return { valid: false, provider: this.id, reason: "CASHFREE_SECRET_KEY not configured" };
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "CASHFREE_SECRET_KEY not configured",
+      };
     }
     if (!timestamp || !signature) {
-      return { valid: false, provider: this.id, reason: "Missing Cashfree signature headers" };
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "Missing Cashfree signature headers",
+      };
     }
     const expected = crypto
       .createHmac("sha256", secret)
@@ -159,11 +207,21 @@ export class CashfreeStubProvider implements PaymentProvider {
       .digest("base64");
     const sigBuf = Buffer.from(signature, "utf8");
     const expBuf = Buffer.from(expected, "utf8");
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return { valid: false, provider: this.id, reason: "Invalid Cashfree HMAC signature" };
+    if (
+      sigBuf.length !== expBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expBuf)
+    ) {
+      return {
+        valid: false,
+        provider: this.id,
+        reason: "Invalid Cashfree HMAC signature",
+      };
     }
     const parsed = JSON.parse(rawBody) as {
-      data?: { order?: { order_tags?: { internalPaymentId?: string } }; payment?: { bank_reference?: string; payment_amount?: number } };
+      data?: {
+        order?: { order_tags?: { internalPaymentId?: string } };
+        payment?: { bank_reference?: string; payment_amount?: number };
+      };
     };
     return {
       valid: true,

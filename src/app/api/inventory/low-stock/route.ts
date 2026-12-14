@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { requireSessionUser } from "@/server/auth";
-import { hasPermission, PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  hasPermission,
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { getLowStockSummary } from "@/server/services/inventory.service";
 

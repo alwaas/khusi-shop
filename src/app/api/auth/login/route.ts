@@ -34,12 +34,20 @@ export async function POST(req: NextRequest) {
     });
 
     if (!user || !user.isActive) {
-      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+      throw new AppError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Invalid email or password"
+      );
     }
 
     const valid = await verifyPassword(body.password, user.passwordHash);
     if (!valid) {
-      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+      throw new AppError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Invalid email or password"
+      );
     }
 
     clearLoginRateLimit(rateKey);

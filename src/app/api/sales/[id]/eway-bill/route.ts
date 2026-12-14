@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
 import { AppError, jsonError } from "@/server/errors";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { buildEwayBillJson } from "@/server/services/gst-filing.service";
 
 export async function GET(
@@ -21,7 +25,13 @@ export async function GET(
         where: { id, branchId: user.branchId },
         include: {
           customer: {
-            select: { name: true, phone: true, gstin: true, stateCode: true, address: true },
+            select: {
+              name: true,
+              phone: true,
+              gstin: true,
+              stateCode: true,
+              address: true,
+            },
           },
           items: true,
         },
@@ -33,13 +43,13 @@ export async function GET(
     }
 
     const vehicleNo = req.nextUrl.searchParams.get("vehicleNo") || "";
-    const distanceKm = Number(req.nextUrl.searchParams.get("distanceKm") || "15");
+    const distanceKm = Number(
+      req.nextUrl.searchParams.get("distanceKm") || "15"
+    );
     const transModeParam = req.nextUrl.searchParams.get("transMode") || "1";
-    const transMode = (["1", "2", "3", "4"].includes(transModeParam) ? transModeParam : "1") as
-      | "1"
-      | "2"
-      | "3"
-      | "4";
+    const transMode = (
+      ["1", "2", "3", "4"].includes(transModeParam) ? transModeParam : "1"
+    ) as "1" | "2" | "3" | "4";
 
     const payload = buildEwayBillJson({
       seller: {

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSessionUser } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError } from "@/server/errors";
 import { generateImportTemplateBuffer } from "@/server/services/import.service";
 
@@ -10,7 +14,8 @@ export async function GET(req: NextRequest) {
     requireShopStaff(user);
     requirePermission(user, PERMISSIONS.IMPORT_STOCK);
 
-    const format = req.nextUrl.searchParams.get("format") === "csv" ? "csv" : "xlsx";
+    const format =
+      req.nextUrl.searchParams.get("format") === "csv" ? "csv" : "xlsx";
     const buf = await generateImportTemplateBuffer(format);
 
     return new NextResponse(new Uint8Array(buf), {

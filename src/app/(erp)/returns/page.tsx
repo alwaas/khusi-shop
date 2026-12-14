@@ -23,8 +23,12 @@ export default function ReturnsPage() {
   const [selectedSaleId, setSelectedSaleId] = useState("");
   const [selectedSaleItemId, setSelectedSaleItemId] = useState("");
   const [qty, setQty] = useState("1");
-  const [disposition, setDisposition] = useState<"RESTOCK" | "DAMAGED">("RESTOCK");
-  const [settlement, setSettlement] = useState<"CREDIT_NOTE" | "REFUND">("CREDIT_NOTE");
+  const [disposition, setDisposition] = useState<"RESTOCK" | "DAMAGED">(
+    "RESTOCK"
+  );
+  const [settlement, setSettlement] = useState<"CREDIT_NOTE" | "REFUND">(
+    "CREDIT_NOTE"
+  );
   const [notes, setNotes] = useState("");
   const [returns, setReturns] = useState<
     Array<{
@@ -41,13 +45,18 @@ export default function ReturnsPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const [sRes, rRes] = await Promise.all([fetch("/api/sales?pageSize=30"), fetch("/api/returns")]);
+    const [sRes, rRes] = await Promise.all([
+      fetch("/api/sales?pageSize=30"),
+      fetch("/api/returns"),
+    ]);
     if (sRes.ok) {
       const sj = await sRes.json();
       setSales(sj.data || []);
       if (sj.data?.[0]) {
         setSelectedSaleId((prev) => prev || sj.data[0].id);
-        setSelectedSaleItemId((prev) => prev || sj.data[0].items?.[0]?.id || "");
+        setSelectedSaleItemId(
+          (prev) => prev || sj.data[0].items?.[0]?.id || ""
+        );
       }
     }
     if (rRes.ok) {
@@ -104,7 +113,8 @@ export default function ReturnsPage() {
             Sales & Purchase Returns
           </h1>
           <p className="text-xs text-slate-500">
-            Process partial or full returns with Restock vs Damaged disposition and Credit Note / Refund
+            Process partial or full returns with Restock vs Damaged disposition
+            and Credit Note / Refund
           </p>
         </div>
 
@@ -121,7 +131,9 @@ export default function ReturnsPage() {
           >
             <h2 className="text-base font-bold">Record Sales Return</h2>
             <div>
-              <label className="mb-1 block text-xs font-semibold">Select Invoice</label>
+              <label className="mb-1 block text-xs font-semibold">
+                Select Invoice
+              </label>
               <select
                 value={selectedSaleId}
                 onChange={(e) => {
@@ -141,7 +153,9 @@ export default function ReturnsPage() {
 
             {activeSale && (
               <div>
-                <label className="mb-1 block text-xs font-semibold">Item to Return</label>
+                <label className="mb-1 block text-xs font-semibold">
+                  Item to Return
+                </label>
                 <select
                   value={selectedSaleItemId}
                   onChange={(e) => setSelectedSaleItemId(e.target.value)}
@@ -149,7 +163,8 @@ export default function ReturnsPage() {
                 >
                   {activeSale.items.map((it) => (
                     <option key={it.id} value={it.id}>
-                      {it.skuSnapshot} — {it.itemNameSnapshot} (Sold: {it.quantity})
+                      {it.skuSnapshot} — {it.itemNameSnapshot} (Sold:{" "}
+                      {it.quantity})
                     </option>
                   ))}
                 </select>
@@ -158,7 +173,9 @@ export default function ReturnsPage() {
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold">Qty</label>
+                <label className="mb-1 block text-[11px] font-semibold">
+                  Qty
+                </label>
                 <input
                   type="number"
                   min="1"
@@ -169,10 +186,14 @@ export default function ReturnsPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold">Stock Action</label>
+                <label className="mb-1 block text-[11px] font-semibold">
+                  Stock Action
+                </label>
                 <select
                   value={disposition}
-                  onChange={(e) => setDisposition(e.target.value as typeof disposition)}
+                  onChange={(e) =>
+                    setDisposition(e.target.value as typeof disposition)
+                  }
                   className="min-h-[40px] w-full rounded-lg border px-2 text-xs dark:bg-slate-800"
                 >
                   <option value="RESTOCK">Restock Good</option>
@@ -180,10 +201,14 @@ export default function ReturnsPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold">Settlement</label>
+                <label className="mb-1 block text-[11px] font-semibold">
+                  Settlement
+                </label>
                 <select
                   value={settlement}
-                  onChange={(e) => setSettlement(e.target.value as typeof settlement)}
+                  onChange={(e) =>
+                    setSettlement(e.target.value as typeof settlement)
+                  }
                   className="min-h-[40px] w-full rounded-lg border px-2 text-xs dark:bg-slate-800"
                 >
                   <option value="CREDIT_NOTE">Credit Note</option>
@@ -223,7 +248,9 @@ export default function ReturnsPage() {
                 <tbody className="divide-y">
                   {returns.map((r) => (
                     <tr key={r.id}>
-                      <td className="p-2.5 text-slate-500">{formatDateTime(r.createdAt)}</td>
+                      <td className="p-2.5 text-slate-500">
+                        {formatDateTime(r.createdAt)}
+                      </td>
                       <td className="p-2.5 font-semibold">{r.returnType}</td>
                       <td className="p-2.5">
                         {r.customer?.name || r.supplier?.name || "-"}{" "}

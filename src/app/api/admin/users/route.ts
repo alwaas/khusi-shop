@@ -2,8 +2,16 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { RoleCode } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { hashPassword, requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  hashPassword,
+  requireSessionUser,
+  verifySameOrigin,
+} from "@/server/auth";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
 import { writeAuditLog } from "@/server/audit";
 
@@ -67,10 +75,16 @@ export async function POST(req: NextRequest) {
 
     const dup = await prisma.user.findUnique({ where: { email } });
     if (dup) {
-      throw new AppError(409, "DUPLICATE_EMAIL", "A user with this email already exists");
+      throw new AppError(
+        409,
+        "DUPLICATE_EMAIL",
+        "A user with this email already exists"
+      );
     }
 
-    const role = await prisma.role.findUnique({ where: { code: parsed.roleCode as RoleCode } });
+    const role = await prisma.role.findUnique({
+      where: { code: parsed.roleCode as RoleCode },
+    });
     if (!role) {
       throw new AppError(400, "INVALID_ROLE", "Role not found");
     }
@@ -80,7 +94,8 @@ export async function POST(req: NextRequest) {
       data: {
         branchId: user.branchId,
         roleId: role.id,
-        customerId: parsed.roleCode === "CUSTOMER" ? parsed.customerId || null : null,
+        customerId:
+          parsed.roleCode === "CUSTOMER" ? parsed.customerId || null : null,
         name: parsed.name.trim(),
         email,
         phone: parsed.phone?.trim() || null,
@@ -128,7 +143,9 @@ export async function PATCH(req: NextRequest) {
 
     let roleId = target.roleId;
     if (body.roleCode) {
-      const role = await prisma.role.findUnique({ where: { code: body.roleCode as RoleCode } });
+      const role = await prisma.role.findUnique({
+        where: { code: body.roleCode as RoleCode },
+      });
       if (role) roleId = role.id;
     }
 

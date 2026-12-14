@@ -18,7 +18,9 @@ export function ensureSchedulerStarted(): void {
   // Runs daily at 01:05 AM IST
   cron.schedule("5 1 * * *", async () => {
     try {
-      const branches = await prisma.branch.findMany({ where: { isActive: true } });
+      const branches = await prisma.branch.findMany({
+        where: { isActive: true },
+      });
       for (const b of branches) {
         await runLateFeeJobForBranch(b.id, new Date());
       }

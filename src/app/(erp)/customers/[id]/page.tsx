@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Download, MessageSquare, CheckCircle2, QrCode, Wallet } from "lucide-react";
+import {
+  Download,
+  MessageSquare,
+  CheckCircle2,
+  QrCode,
+  Wallet,
+} from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
 import { UpiQrCode } from "@/components/UpiQrCode";
 import { inr, formatDateTime, paiseToRupeesInput } from "@/lib/format";
@@ -46,7 +52,9 @@ export default function CustomerLedgerPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [payAmount, setPayAmount] = useState("");
-  const [payMode, setPayMode] = useState<"CASH" | "UPI" | "BANK_TRANSFER">("CASH");
+  const [payMode, setPayMode] = useState<"CASH" | "UPI" | "BANK_TRANSFER">(
+    "CASH"
+  );
   const [utr, setUtr] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
@@ -55,12 +63,17 @@ export default function CustomerLedgerPage() {
     const qs = new URLSearchParams();
     if (from) qs.set("from", from);
     if (to) qs.set("to", to);
-    const res = await fetch(`/api/customers/${customerId}/ledger?${qs.toString()}`);
+    const res = await fetch(
+      `/api/customers/${customerId}/ledger?${qs.toString()}`
+    );
     if (res.ok) {
       const json = (await res.json()) as StatementResponse;
       setData(json);
       if (json.customer.currentBalancePaise > 0) {
-        setPayAmount((prev) => prev || paiseToRupeesInput(json.customer.currentBalancePaise));
+        setPayAmount(
+          (prev) =>
+            prev || paiseToRupeesInput(json.customer.currentBalancePaise)
+        );
       }
     }
   }, [customerId, from, to]);
@@ -127,7 +140,9 @@ export default function CustomerLedgerPage() {
   if (!data) {
     return (
       <ErpShell>
-        <div className="p-8 text-sm text-slate-500">Loading customer Khata...</div>
+        <div className="p-8 text-sm text-slate-500">
+          Loading customer Khata...
+        </div>
       </ErpShell>
     );
   }
@@ -178,21 +193,33 @@ export default function CustomerLedgerPage() {
         {/* Balance & Ageing Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-xs font-semibold text-slate-500">Current Balance Due</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Current Balance Due
+            </span>
             <p className="tabular-nums mt-1 text-2xl font-bold text-amber-700 dark:text-amber-400">
               {inr(data.customer.currentBalancePaise)}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-xs font-semibold text-slate-500">0–7 Days Ageing</span>
-            <p className="tabular-nums mt-1 text-xl font-bold">{inr(data.ageing.bucket0to7Paise)}</p>
+            <span className="text-xs font-semibold text-slate-500">
+              0–7 Days Ageing
+            </span>
+            <p className="tabular-nums mt-1 text-xl font-bold">
+              {inr(data.ageing.bucket0to7Paise)}
+            </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-xs font-semibold text-slate-500">8–30 Days Ageing</span>
-            <p className="tabular-nums mt-1 text-xl font-bold">{inr(data.ageing.bucket8to30Paise)}</p>
+            <span className="text-xs font-semibold text-slate-500">
+              8–30 Days Ageing
+            </span>
+            <p className="tabular-nums mt-1 text-xl font-bold">
+              {inr(data.ageing.bucket8to30Paise)}
+            </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-xs font-semibold text-slate-500">30+ Days Overdue</span>
+            <span className="text-xs font-semibold text-slate-500">
+              30+ Days Overdue
+            </span>
             <p className="tabular-nums mt-1 text-xl font-bold text-red-700">
               {inr(data.ageing.bucket30PlusPaise)}
             </p>
@@ -207,7 +234,8 @@ export default function CustomerLedgerPage() {
           >
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-bold">
-                <Wallet className="h-4 w-4 text-blue-700" /> Collect Payment (Jama)
+                <Wallet className="h-4 w-4 text-blue-700" /> Collect Payment
+                (Jama)
               </h2>
               {data.upiDeepLink && (
                 <button
@@ -215,7 +243,8 @@ export default function CustomerLedgerPage() {
                   onClick={() => setShowQr((s) => !s)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700"
                 >
-                  <QrCode className="h-3.5 w-3.5" /> {showQr ? "Hide QR" : "Show UPI QR"}
+                  <QrCode className="h-3.5 w-3.5" />{" "}
+                  {showQr ? "Hide QR" : "Show UPI QR"}
                 </button>
               )}
             </div>
@@ -302,10 +331,14 @@ export default function CustomerLedgerPage() {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {data.entries.map((e) => (
                     <tr key={e.id}>
-                      <td className="p-2.5 text-slate-500">{formatDateTime(e.createdAt)}</td>
+                      <td className="p-2.5 text-slate-500">
+                        {formatDateTime(e.createdAt)}
+                      </td>
                       <td className="p-2.5">
                         <span className="font-semibold">{e.description}</span>
-                        <span className="ml-1.5 text-[10px] text-slate-400">({e.entryType})</span>
+                        <span className="ml-1.5 text-[10px] text-slate-400">
+                          ({e.entryType})
+                        </span>
                       </td>
                       <td className="tabular-nums p-2.5 text-right text-red-700">
                         {e.debitPaise > 0 ? inr(e.debitPaise) : "-"}

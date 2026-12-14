@@ -22,11 +22,31 @@ interface ReportPayload {
     grossProfitPaise?: number;
     marginPercent?: number;
   };
-  dailySeries: Array<{ date: string; revenuePaise: number; count: number; profitPaise?: number }>;
-  itemSales: Array<{ sku: string; name: string; qty: number; revenuePaise: number; profitPaise?: number }>;
+  dailySeries: Array<{
+    date: string;
+    revenuePaise: number;
+    count: number;
+    profitPaise?: number;
+  }>;
+  itemSales: Array<{
+    sku: string;
+    name: string;
+    qty: number;
+    revenuePaise: number;
+    profitPaise?: number;
+  }>;
   brandSales: Array<{ brand: string; qty: number; revenuePaise: number }>;
-  customerSales: Array<{ customerName: string; billCount: number; revenuePaise: number; duePaise: number }>;
-  staffSales: Array<{ staffName: string; billCount: number; revenuePaise: number }>;
+  customerSales: Array<{
+    customerName: string;
+    billCount: number;
+    revenuePaise: number;
+    duePaise: number;
+  }>;
+  staffSales: Array<{
+    staffName: string;
+    billCount: number;
+    revenuePaise: number;
+  }>;
   gstHsnSummary: Array<{
     hsn: string;
     gstPercent: number;
@@ -36,9 +56,24 @@ interface ReportPayload {
     igstPaise: number;
   }>;
   stockVelocity: {
-    fastMoving: Array<{ sku: string; name: string; stockQty: number; soldQty: number }>;
-    slowMoving: Array<{ sku: string; name: string; stockQty: number; soldQty: number }>;
-    deadStock: Array<{ sku: string; name: string; stockQty: number; soldQty: number }>;
+    fastMoving: Array<{
+      sku: string;
+      name: string;
+      stockQty: number;
+      soldQty: number;
+    }>;
+    slowMoving: Array<{
+      sku: string;
+      name: string;
+      stockQty: number;
+      soldQty: number;
+    }>;
+    deadStock: Array<{
+      sku: string;
+      name: string;
+      stockQty: number;
+      soldQty: number;
+    }>;
   };
   duesAndAgeing: {
     totalOutstandingPaise: number;
@@ -47,11 +82,35 @@ interface ReportPayload {
       bucket8to30Paise: number;
       bucket30PlusPaise: number;
     };
-    customers: Array<{ id: string; name: string; phone: string; balancePaise: number }>;
+    customers: Array<{
+      id: string;
+      name: string;
+      phone: string;
+      balancePaise: number;
+    }>;
   };
-  purchases: Array<{ id: string; supplierInvNo: string; supplierName: string; purchaseDate: string; grandTotalPaise: number }>;
-  payments: Array<{ id: string; customerName: string; paymentMode: string; amountPaise: number; createdAt: string }>;
-  returns: Array<{ id: string; returnType: string; partyName: string; settlement: string; totalPaise: number; createdAt: string }>;
+  purchases: Array<{
+    id: string;
+    supplierInvNo: string;
+    supplierName: string;
+    purchaseDate: string;
+    grandTotalPaise: number;
+  }>;
+  payments: Array<{
+    id: string;
+    customerName: string;
+    paymentMode: string;
+    amountPaise: number;
+    createdAt: string;
+  }>;
+  returns: Array<{
+    id: string;
+    returnType: string;
+    partyName: string;
+    settlement: string;
+    totalPaise: number;
+    createdAt: string;
+  }>;
 }
 
 interface ConsolidatedPayload {
@@ -111,18 +170,28 @@ export default function ReportsPage() {
   );
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [report, setReport] = useState<ReportPayload | null>(null);
-  const [consolidated, setConsolidated] = useState<ConsolidatedPayload | null>(null);
+  const [consolidated, setConsolidated] = useState<ConsolidatedPayload | null>(
+    null
+  );
   const [forecast, setForecast] = useState<ForecastPayload | null>(null);
   const [forbiddenMsg, setForbiddenMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<
-    "sales" | "gst" | "velocity" | "forecast" | "branches" | "dues" | "ledger-ops"
+    | "sales"
+    | "gst"
+    | "velocity"
+    | "forecast"
+    | "branches"
+    | "dues"
+    | "ledger-ops"
   >("sales");
 
   const loadReport = useCallback(async () => {
     setForbiddenMsg(null);
     const res = await fetch(`/api/reports/summary?from=${from}&to=${to}`);
     if (res.status === 403) {
-      setForbiddenMsg("Restricted: Only Owner and authorized Accountant accounts can view business reports.");
+      setForbiddenMsg(
+        "Restricted: Only Owner and authorized Accountant accounts can view business reports."
+      );
       return;
     }
     if (res.ok) {
@@ -147,7 +216,10 @@ export default function ReportsPage() {
     setTo(end.toISOString().slice(0, 10));
   };
 
-  const maxDaily = Math.max(1, ...(report?.dailySeries.map((d) => d.revenuePaise) ?? [1]));
+  const maxDaily = Math.max(
+    1,
+    ...(report?.dailySeries.map((d) => d.revenuePaise) ?? [1])
+  );
 
   return (
     <ErpShell>
@@ -158,7 +230,8 @@ export default function ReportsPage() {
               Reports & Business Analytics
             </h1>
             <p className="text-xs text-slate-500">
-              Sales, GST HSN summary, stock velocity, Udhaar ageing & gated profit analytics
+              Sales, GST HSN summary, stock velocity, Udhaar ageing & gated
+              profit analytics
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -228,15 +301,23 @@ export default function ReportsPage() {
           <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
               <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <span className="text-xs text-slate-500">Total Sales ({report.summary.billCount})</span>
-                <p className="tabular-nums mt-1 text-xl font-bold">{inr(report.summary.totalRevenuePaise)}</p>
+                <span className="text-xs text-slate-500">
+                  Total Sales ({report.summary.billCount})
+                </span>
+                <p className="tabular-nums mt-1 text-xl font-bold">
+                  {inr(report.summary.totalRevenuePaise)}
+                </p>
               </div>
               <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <span className="text-xs text-slate-500">Total GST</span>
-                <p className="tabular-nums mt-1 text-xl font-bold">{inr(report.summary.totalGstPaise)}</p>
+                <p className="tabular-nums mt-1 text-xl font-bold">
+                  {inr(report.summary.totalGstPaise)}
+                </p>
               </div>
               <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <span className="text-xs text-slate-500">Verified Collections</span>
+                <span className="text-xs text-slate-500">
+                  Verified Collections
+                </span>
                 <p className="tabular-nums mt-1 text-xl font-bold text-emerald-700">
                   {inr(report.summary.totalVerifiedPaymentsPaise)}
                 </p>
@@ -274,7 +355,9 @@ export default function ReportsPage() {
                   type="button"
                   onClick={() => setTab(t.id as typeof tab)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                    tab === t.id ? "bg-blue-700 text-white" : "bg-white dark:bg-slate-900"
+                    tab === t.id
+                      ? "bg-blue-700 text-white"
+                      : "bg-white dark:bg-slate-900"
                   }`}
                 >
                   {t.label}
@@ -289,13 +372,20 @@ export default function ReportsPage() {
                   <h2 className="mb-3 text-sm font-bold">Daily Sales Trend</h2>
                   <div className="flex h-36 items-end gap-2 overflow-x-auto pb-2">
                     {report.dailySeries.map((d) => (
-                      <div key={d.date} className="flex min-w-[44px] flex-1 flex-col items-center gap-1">
+                      <div
+                        key={d.date}
+                        className="flex min-w-[44px] flex-1 flex-col items-center gap-1"
+                      >
                         <div
-                          style={{ height: `${Math.max(8, Math.round((d.revenuePaise / maxDaily) * 100))}%` }}
+                          style={{
+                            height: `${Math.max(8, Math.round((d.revenuePaise / maxDaily) * 100))}%`,
+                          }}
                           className="w-full max-w-[32px] rounded-t bg-blue-600"
                           title={`${d.date}: ${inr(d.revenuePaise)}`}
                         />
-                        <span className="text-[10px] text-slate-500">{d.date.slice(5)}</span>
+                        <span className="text-[10px] text-slate-500">
+                          {d.date.slice(5)}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -317,8 +407,12 @@ export default function ReportsPage() {
                           {report.itemSales.map((i) => (
                             <tr key={i.sku}>
                               <td className="p-2">{i.name}</td>
-                              <td className="tabular-nums p-2 text-right">{i.qty}</td>
-                              <td className="tabular-nums p-2 text-right font-bold">{inr(i.revenuePaise)}</td>
+                              <td className="tabular-nums p-2 text-right">
+                                {i.qty}
+                              </td>
+                              <td className="tabular-nums p-2 text-right font-bold">
+                                {inr(i.revenuePaise)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -327,23 +421,43 @@ export default function ReportsPage() {
                   </div>
 
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <h3 className="mb-2 text-sm font-bold">Brand & Staff Summary</h3>
+                    <h3 className="mb-2 text-sm font-bold">
+                      Brand & Staff Summary
+                    </h3>
                     <div className="space-y-3 text-xs">
                       <div>
-                        <p className="mb-1 font-semibold text-slate-500">Top Brands</p>
+                        <p className="mb-1 font-semibold text-slate-500">
+                          Top Brands
+                        </p>
                         {report.brandSales.map((b) => (
-                          <div key={b.brand} className="flex justify-between py-1">
-                            <span>{b.brand} ({b.qty} pcs)</span>
-                            <span className="tabular-nums font-bold">{inr(b.revenuePaise)}</span>
+                          <div
+                            key={b.brand}
+                            className="flex justify-between py-1"
+                          >
+                            <span>
+                              {b.brand} ({b.qty} pcs)
+                            </span>
+                            <span className="tabular-nums font-bold">
+                              {inr(b.revenuePaise)}
+                            </span>
                           </div>
                         ))}
                       </div>
                       <div className="border-t pt-2">
-                        <p className="mb-1 font-semibold text-slate-500">Staff-Wise Sales</p>
+                        <p className="mb-1 font-semibold text-slate-500">
+                          Staff-Wise Sales
+                        </p>
                         {report.staffSales.map((s) => (
-                          <div key={s.staffName} className="flex justify-between py-1">
-                            <span>{s.staffName} ({s.billCount} bills)</span>
-                            <span className="tabular-nums font-bold">{inr(s.revenuePaise)}</span>
+                          <div
+                            key={s.staffName}
+                            className="flex justify-between py-1"
+                          >
+                            <span>
+                              {s.staffName} ({s.billCount} bills)
+                            </span>
+                            <span className="tabular-nums font-bold">
+                              {inr(s.revenuePaise)}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -372,10 +486,18 @@ export default function ReportsPage() {
                       <tr key={`${g.hsn}-${g.gstPercent}`}>
                         <td className="p-2.5 font-bold">{g.hsn}</td>
                         <td className="p-2.5">{g.gstPercent}%</td>
-                        <td className="tabular-nums p-2.5 text-right">{inr(g.taxablePaise)}</td>
-                        <td className="tabular-nums p-2.5 text-right">{inr(g.cgstPaise)}</td>
-                        <td className="tabular-nums p-2.5 text-right">{inr(g.sgstPaise)}</td>
-                        <td className="tabular-nums p-2.5 text-right">{inr(g.igstPaise)}</td>
+                        <td className="tabular-nums p-2.5 text-right">
+                          {inr(g.taxablePaise)}
+                        </td>
+                        <td className="tabular-nums p-2.5 text-right">
+                          {inr(g.cgstPaise)}
+                        </td>
+                        <td className="tabular-nums p-2.5 text-right">
+                          {inr(g.sgstPaise)}
+                        </td>
+                        <td className="tabular-nums p-2.5 text-right">
+                          {inr(g.igstPaise)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -386,16 +508,33 @@ export default function ReportsPage() {
             {tab === "velocity" && (
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 {[
-                  { title: "Fast-Moving Stock", list: report.stockVelocity.fastMoving },
-                  { title: "Slow-Moving Stock", list: report.stockVelocity.slowMoving },
-                  { title: "Dead Stock (0 Sold)", list: report.stockVelocity.deadStock },
+                  {
+                    title: "Fast-Moving Stock",
+                    list: report.stockVelocity.fastMoving,
+                  },
+                  {
+                    title: "Slow-Moving Stock",
+                    list: report.stockVelocity.slowMoving,
+                  },
+                  {
+                    title: "Dead Stock (0 Sold)",
+                    list: report.stockVelocity.deadStock,
+                  },
                 ].map((col) => (
-                  <div key={col.title} className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div
+                    key={col.title}
+                    className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                  >
                     <h3 className="mb-2 text-sm font-bold">{col.title}</h3>
                     <div className="max-h-72 space-y-1.5 overflow-y-auto text-xs">
                       {col.list.map((item) => (
-                        <div key={item.sku} className="flex justify-between border-b pb-1">
-                          <span className="truncate pr-2">{item.sku} — {item.name}</span>
+                        <div
+                          key={item.sku}
+                          className="flex justify-between border-b pb-1"
+                        >
+                          <span className="truncate pr-2">
+                            {item.sku} — {item.name}
+                          </span>
                           <span className="tabular-nums shrink-0 font-bold">
                             Sold {item.soldQty} (Stk {item.stockQty})
                           </span>
@@ -411,28 +550,43 @@ export default function ReportsPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-4">
                   <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 dark:border-red-900 dark:bg-red-950/30">
-                    <span className="text-xs font-semibold text-red-700">Critical Stockout (&le;7d)</span>
-                    <p className="tabular-nums text-xl font-bold text-red-800">{forecast.criticalCount}</p>
+                    <span className="text-xs font-semibold text-red-700">
+                      Critical Stockout (&le;7d)
+                    </span>
+                    <p className="tabular-nums text-xl font-bold text-red-800">
+                      {forecast.criticalCount}
+                    </p>
                   </div>
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-                    <span className="text-xs font-semibold text-amber-700">Reorder Soon (&le;15d)</span>
-                    <p className="tabular-nums text-xl font-bold text-amber-800">{forecast.reorderSoonCount}</p>
+                    <span className="text-xs font-semibold text-amber-700">
+                      Reorder Soon (&le;15d)
+                    </span>
+                    <p className="tabular-nums text-xl font-bold text-amber-800">
+                      {forecast.reorderSoonCount}
+                    </p>
                   </div>
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <span className="text-xs text-slate-500">Suggested 30d Order Units</span>
-                    <p className="tabular-nums text-xl font-bold text-blue-700">{forecast.totalSuggestedUnits}</p>
+                    <span className="text-xs text-slate-500">
+                      Suggested 30d Order Units
+                    </span>
+                    <p className="tabular-nums text-xl font-bold text-blue-700">
+                      {forecast.totalSuggestedUnits}
+                    </p>
                   </div>
                 </div>
                 <div className="overflow-x-auto rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <h3 className="mb-2 text-sm font-bold">
-                    Predictive Demand Forecast ({forecast.lookbackDays}-Day Moving Average)
+                    Predictive Demand Forecast ({forecast.lookbackDays}-Day
+                    Moving Average)
                   </h3>
                   <table className="w-full text-left text-xs">
                     <thead className="border-b bg-slate-50 dark:bg-slate-800">
                       <tr>
                         <th className="p-2">SKU / Item</th>
                         <th className="p-2 text-right">Stock</th>
-                        <th className="p-2 text-right">Sold ({forecast.lookbackDays}d)</th>
+                        <th className="p-2 text-right">
+                          Sold ({forecast.lookbackDays}d)
+                        </th>
                         <th className="p-2 text-right">Daily Avg</th>
                         <th className="p-2 text-right">Days Left</th>
                         <th className="p-2 text-right">Suggested Order</th>
@@ -443,15 +597,28 @@ export default function ReportsPage() {
                       {forecast.rows.slice(0, 40).map((r) => (
                         <tr key={r.variantId}>
                           <td className="p-2">
-                            <span className="font-bold text-blue-700">{r.sku}</span> — {r.name}
+                            <span className="font-bold text-blue-700">
+                              {r.sku}
+                            </span>{" "}
+                            — {r.name}
                           </td>
-                          <td className="tabular-nums p-2 text-right">{r.stockQty}</td>
-                          <td className="tabular-nums p-2 text-right">{r.soldInWindow}</td>
-                          <td className="tabular-nums p-2 text-right">{r.dailyVelocity.toFixed(2)}</td>
                           <td className="tabular-nums p-2 text-right">
-                            {r.daysOfStockLeft !== null ? `${r.daysOfStockLeft}d` : "-"}
+                            {r.stockQty}
                           </td>
-                          <td className="tabular-nums p-2 text-right font-bold">{r.suggestedReorderQty}</td>
+                          <td className="tabular-nums p-2 text-right">
+                            {r.soldInWindow}
+                          </td>
+                          <td className="tabular-nums p-2 text-right">
+                            {r.dailyVelocity.toFixed(2)}
+                          </td>
+                          <td className="tabular-nums p-2 text-right">
+                            {r.daysOfStockLeft !== null
+                              ? `${r.daysOfStockLeft}d`
+                              : "-"}
+                          </td>
+                          <td className="tabular-nums p-2 text-right font-bold">
+                            {r.suggestedReorderQty}
+                          </td>
                           <td className="p-2">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -477,22 +644,34 @@ export default function ReportsPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <span className="text-xs text-slate-500">All Branches Revenue ({consolidated.totals.branchCount})</span>
-                    <p className="tabular-nums mt-1 text-xl font-bold">{inr(consolidated.totals.revenuePaise)}</p>
+                    <span className="text-xs text-slate-500">
+                      All Branches Revenue ({consolidated.totals.branchCount})
+                    </span>
+                    <p className="tabular-nums mt-1 text-xl font-bold">
+                      {inr(consolidated.totals.revenuePaise)}
+                    </p>
                   </div>
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <span className="text-xs text-slate-500">Consolidated Dues</span>
+                    <span className="text-xs text-slate-500">
+                      Consolidated Dues
+                    </span>
                     <p className="tabular-nums mt-1 text-xl font-bold text-amber-700">
                       {inr(consolidated.totals.outstandingDuesPaise)}
                     </p>
                   </div>
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <span className="text-xs text-slate-500">Total Network Stock Units</span>
-                    <p className="tabular-nums mt-1 text-xl font-bold">{consolidated.totals.totalStockUnits}</p>
+                    <span className="text-xs text-slate-500">
+                      Total Network Stock Units
+                    </span>
+                    <p className="tabular-nums mt-1 text-xl font-bold">
+                      {consolidated.totals.totalStockUnits}
+                    </p>
                   </div>
                   {consolidated.totals.grossProfitPaise !== undefined && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-                      <span className="text-xs font-semibold text-emerald-800">Consolidated Gross Profit</span>
+                      <span className="text-xs font-semibold text-emerald-800">
+                        Consolidated Gross Profit
+                      </span>
                       <p className="tabular-nums mt-1 text-xl font-bold text-emerald-800">
                         {inr(consolidated.totals.grossProfitPaise)}
                       </p>
@@ -501,7 +680,9 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="overflow-x-auto rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-2 text-sm font-bold">Branch-Wise P&L, Stock & Dues Comparison</h3>
+                  <h3 className="mb-2 text-sm font-bold">
+                    Branch-Wise P&L, Stock & Dues Comparison
+                  </h3>
                   <table className="w-full text-left text-xs">
                     <thead className="border-b bg-slate-50 dark:bg-slate-800">
                       <tr>
@@ -525,15 +706,25 @@ export default function ReportsPage() {
                           <td className="p-2.5 font-bold">
                             {b.code} — {b.name}
                           </td>
-                          <td className="tabular-nums p-2.5 text-right">{b.billCount}</td>
-                          <td className="tabular-nums p-2.5 text-right font-bold">{inr(b.revenuePaise)}</td>
-                          <td className="tabular-nums p-2.5 text-right">{inr(b.gstPaise)}</td>
+                          <td className="tabular-nums p-2.5 text-right">
+                            {b.billCount}
+                          </td>
+                          <td className="tabular-nums p-2.5 text-right font-bold">
+                            {inr(b.revenuePaise)}
+                          </td>
+                          <td className="tabular-nums p-2.5 text-right">
+                            {inr(b.gstPaise)}
+                          </td>
                           <td className="tabular-nums p-2.5 text-right text-amber-700">
                             {inr(b.outstandingDuesPaise)}
                           </td>
-                          <td className="tabular-nums p-2.5 text-right">{b.totalStockUnits}</td>
+                          <td className="tabular-nums p-2.5 text-right">
+                            {b.totalStockUnits}
+                          </td>
                           {b.stockValuePaise !== undefined && (
-                            <td className="tabular-nums p-2.5 text-right">{inr(b.stockValuePaise)}</td>
+                            <td className="tabular-nums p-2.5 text-right">
+                              {inr(b.stockValuePaise)}
+                            </td>
                           )}
                           {b.grossProfitPaise !== undefined && (
                             <td className="tabular-nums p-2.5 text-right font-bold text-emerald-700">
@@ -566,18 +757,26 @@ export default function ReportsPage() {
                   <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                     <span className="text-xs text-slate-500">30+ Days</span>
                     <p className="tabular-nums text-lg font-bold text-red-700">
-                      {inr(report.duesAndAgeing.ageingBuckets.bucket30PlusPaise)}
+                      {inr(
+                        report.duesAndAgeing.ageingBuckets.bucket30PlusPaise
+                      )}
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-2 text-sm font-bold">Customer-Wise Outstanding Dues</h3>
+                  <h3 className="mb-2 text-sm font-bold">
+                    Customer-Wise Outstanding Dues
+                  </h3>
                   <div className="divide-y text-xs">
                     {report.duesAndAgeing.customers.map((c) => (
                       <div key={c.id} className="flex justify-between py-2">
-                        <span>{c.name} ({c.phone})</span>
-                        <span className="tabular-nums font-bold text-amber-700">{inr(c.balancePaise)}</span>
+                        <span>
+                          {c.name} ({c.phone})
+                        </span>
+                        <span className="tabular-nums font-bold text-amber-700">
+                          {inr(c.balancePaise)}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -588,29 +787,56 @@ export default function ReportsPage() {
             {tab === "ledger-ops" && (
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <div className="rounded-xl border bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-2 text-sm font-bold">Purchases ({report.purchases.length})</h3>
+                  <h3 className="mb-2 text-sm font-bold">
+                    Purchases ({report.purchases.length})
+                  </h3>
                   {report.purchases.map((p) => (
-                    <div key={p.id} className="flex justify-between border-b py-1.5">
-                      <span>{p.supplierInvNo} ({formatDate(p.purchaseDate)})</span>
-                      <span className="tabular-nums font-bold">{inr(p.grandTotalPaise)}</span>
+                    <div
+                      key={p.id}
+                      className="flex justify-between border-b py-1.5"
+                    >
+                      <span>
+                        {p.supplierInvNo} ({formatDate(p.purchaseDate)})
+                      </span>
+                      <span className="tabular-nums font-bold">
+                        {inr(p.grandTotalPaise)}
+                      </span>
                     </div>
                   ))}
                 </div>
                 <div className="rounded-xl border bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-2 text-sm font-bold">Verified Payments ({report.payments.length})</h3>
+                  <h3 className="mb-2 text-sm font-bold">
+                    Verified Payments ({report.payments.length})
+                  </h3>
                   {report.payments.map((p) => (
-                    <div key={p.id} className="flex justify-between border-b py-1.5">
-                      <span>{p.customerName} ({p.paymentMode})</span>
-                      <span className="tabular-nums font-bold text-emerald-700">{inr(p.amountPaise)}</span>
+                    <div
+                      key={p.id}
+                      className="flex justify-between border-b py-1.5"
+                    >
+                      <span>
+                        {p.customerName} ({p.paymentMode})
+                      </span>
+                      <span className="tabular-nums font-bold text-emerald-700">
+                        {inr(p.amountPaise)}
+                      </span>
                     </div>
                   ))}
                 </div>
                 <div className="rounded-xl border bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
-                  <h3 className="mb-2 text-sm font-bold">Returns ({report.returns.length})</h3>
+                  <h3 className="mb-2 text-sm font-bold">
+                    Returns ({report.returns.length})
+                  </h3>
                   {report.returns.map((r) => (
-                    <div key={r.id} className="flex justify-between border-b py-1.5">
-                      <span>{r.partyName} ({r.settlement})</span>
-                      <span className="tabular-nums font-bold text-red-700">{inr(r.totalPaise)}</span>
+                    <div
+                      key={r.id}
+                      className="flex justify-between border-b py-1.5"
+                    >
+                      <span>
+                        {r.partyName} ({r.settlement})
+                      </span>
+                      <span className="tabular-nums font-bold text-red-700">
+                        {inr(r.totalPaise)}
+                      </span>
                     </div>
                   ))}
                 </div>

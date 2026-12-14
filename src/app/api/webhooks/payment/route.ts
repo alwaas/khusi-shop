@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/server/db";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
-import { CashfreeStubProvider, RazorpayStubProvider } from "@/server/adapters/payment";
+import {
+  CashfreeStubProvider,
+  RazorpayStubProvider,
+} from "@/server/adapters/payment";
 import { verifyOrRejectPayment } from "@/server/services/payment.service";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/server/rbac";
 
@@ -11,7 +14,9 @@ import { DEFAULT_ROLE_PERMISSIONS } from "@/server/rbac";
  */
 export async function POST(req: NextRequest) {
   try {
-    const providerParam = (req.nextUrl.searchParams.get("provider") || "razorpay").toLowerCase();
+    const providerParam = (
+      req.nextUrl.searchParams.get("provider") || "razorpay"
+    ).toLowerCase();
     const rawBody = await req.text();
 
     let verification;
@@ -24,33 +29,66 @@ export async function POST(req: NextRequest) {
       );
     } else if (providerParam === "razorpay") {
       const rzp = new RazorpayStubProvider();
-      verification = rzp.verifyWebhookSignature(rawBody, req.headers.get("x-razorpay-signature"));
+      verification = rzp.verifyWebhookSignature(
+        rawBody,
+        req.headers.get("x-razorpay-signature")
+      );
     } else {
-      throw new AppError(400, "UNKNOWN_PROVIDER", "Unsupported webhook provider");
+      throw new AppError(
+        400,
+        "UNKNOWN_PROVIDER",
+        "Unsupported webhook provider"
+      );
     }
 
     if (!verification.valid) {
-      throw new AppError(401, "INVALID_WEBHOOK_SIGNATURE", verification.reason || "Invalid signature");
+      throw new AppError(
+        401,
+        "INVALID_WEBHOOK_SIGNATURE",
+        verification.reason || "Invalid signature"
+      );
     }
 
     if (!verification.paymentId) {
-      return jsonOk({ received: true, verified: false, reason: "Missing internalPaymentId note" });
+      return jsonOk({
+        received: true,
+        verified: false,
+        reason: "Missing internalPaymentId note",
+      });
     }
 
-    const payment = await prisma.payment.findUnique({ where: { id: verification.paymentId } });
+    const payment = await prisma.payment.findUnique({
+      where: { id: verification.paymentId },
+    });
     if (!payment) {
-      throw new AppError(404, "PAYMENT_NOT_FOUND", "Referenced payment not found");
+      throw new AppError(
+        404,
+        "PAYMENT_NOT_FOUND",
+        "Referenced payment not found"
+      );
     }
 
     if (payment.status === "VERIFIED") {
-      return jsonOk({ received: true, alreadyVerified: true, paymentId: payment.id });
+      return jsonOk({
+        received: true,
+        alreadyVerified: true,
+        paymentId: payment.id,
+      });
     }
 
     const owner = await prisma.user.findFirst({
-      where: { branchId: payment.branchId, role: { code: "OWNER" }, isActive: true },
+      where: {
+        branchId: payment.branchId,
+        role: { code: "OWNER" },
+        isActive: true,
+      },
     });
     if (!owner) {
-      throw new AppError(500, "OWNER_NOT_FOUND", "No active branch owner for webhook verification");
+      throw new AppError(
+        500,
+        "OWNER_NOT_FOUND",
+        "No active branch owner for webhook verification"
+      );
     }
 
     const verified = await verifyOrRejectPayment(

@@ -38,7 +38,12 @@ interface DashboardData {
     createdAt: string;
     customer: { name: string };
   }>;
-  announcements: Array<{ id: string; title: string; message: string; isOffer: boolean }>;
+  announcements: Array<{
+    id: string;
+    title: string;
+    message: string;
+    isOffer: boolean;
+  }>;
 }
 
 export default function DashboardPage() {
@@ -69,7 +74,8 @@ export default function DashboardPage() {
               Shop Dashboard
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Daily billing, stock alerts & Udhaar overview — Khusi Mobile Accessories
+              Daily billing, stock alerts & Udhaar overview — Khusi Mobile
+              Accessories
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -92,7 +98,10 @@ export default function DashboardPage() {
         {loading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
+              <div
+                key={i}
+                className="h-28 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
+              />
             ))}
           </div>
         ) : (
@@ -102,44 +111,60 @@ export default function DashboardPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-slate-500">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Today&apos;s Sales</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      Today&apos;s Sales
+                    </span>
                     <TrendingUp className="h-4 w-4 text-blue-600" />
                   </div>
                   <p className="tabular-nums mt-2 text-2xl font-bold text-slate-900 dark:text-white">
                     {inr(data.todayRevenuePaise)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">{data.todayBills} bills generated today</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {data.todayBills} bills generated today
+                  </p>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-slate-500">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Total Udhaar Due</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      Total Udhaar Due
+                    </span>
                     <Wallet className="h-4 w-4 text-amber-600" />
                   </div>
                   <p className="tabular-nums mt-2 text-2xl font-bold text-amber-700 dark:text-amber-400">
                     {inr(data.totalOutstandingPaise)}
                   </p>
-                  <Link href="/customers" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
+                  <Link
+                    href="/customers"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                  >
                     View Customer Khata <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-slate-500">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Pending UTR Checks</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      Pending UTR Checks
+                    </span>
                     <PackageCheck className="h-4 w-4 text-indigo-600" />
                   </div>
                   <p className="tabular-nums mt-2 text-2xl font-bold text-slate-900 dark:text-white">
                     {data.pendingVerifications}
                   </p>
-                  <Link href="/payments" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
+                  <Link
+                    href="/payments"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                  >
                     Verify UPI References <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-slate-500">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Stock Health</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider">
+                      Stock Health
+                    </span>
                     <AlertTriangle className="h-4 w-4 text-red-600" />
                   </div>
                   <div className="mt-2 flex items-center gap-2">
@@ -153,7 +178,10 @@ export default function DashboardPage() {
                       {data.lowStockCounts.red} Critical
                     </span>
                   </div>
-                  <Link href="/inventory?tab=low-stock" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
+                  <Link
+                    href="/inventory?tab=low-stock"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline"
+                  >
                     Prepare Purchase List <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
@@ -183,16 +211,24 @@ export default function DashboardPage() {
                     <h2 className="text-base font-bold text-slate-900 dark:text-white">
                       Critical Low Stock (Red Alert)
                     </h2>
-                    <Link href="/inventory?tab=low-stock" className="text-xs font-semibold text-blue-700 hover:underline">
+                    <Link
+                      href="/inventory?tab=low-stock"
+                      className="text-xs font-semibold text-blue-700 hover:underline"
+                    >
                       View All
                     </Link>
                   </div>
                   {data.redItems.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-slate-500">All items are well stocked.</p>
+                    <p className="py-6 text-center text-sm text-slate-500">
+                      All items are well stocked.
+                    </p>
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {data.redItems.map((item) => (
-                        <div key={item.id} className="flex items-center justify-between py-2.5">
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between py-2.5"
+                        >
                           <div className="min-w-0 pr-3">
                             <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                               {item.itemName} ({item.variantName})
@@ -213,17 +249,27 @@ export default function DashboardPage() {
                 {/* Recent Invoices */}
                 <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">Recent Invoices</h2>
-                    <Link href="/reports" className="text-xs font-semibold text-blue-700 hover:underline">
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      Recent Invoices
+                    </h2>
+                    <Link
+                      href="/reports"
+                      className="text-xs font-semibold text-blue-700 hover:underline"
+                    >
                       Sales Reports
                     </Link>
                   </div>
                   {data.recentSales.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-slate-500">No invoices generated yet.</p>
+                    <p className="py-6 text-center text-sm text-slate-500">
+                      No invoices generated yet.
+                    </p>
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {data.recentSales.map((s) => (
-                        <div key={s.id} className="flex items-center justify-between py-2.5">
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between py-2.5"
+                        >
                           <div>
                             <p className="text-sm font-semibold text-slate-900 dark:text-white">
                               {s.invoiceNumber}

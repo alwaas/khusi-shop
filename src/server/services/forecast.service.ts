@@ -2,7 +2,8 @@ import { prisma } from "../db";
 import { hasPermission, PERMISSIONS, type AuthUser } from "../rbac";
 import { Decimal } from "@/lib/money";
 
-export type ForecastUrgency = "CRITICAL" | "REORDER_SOON" | "HEALTHY" | "NO_DEMAND";
+export type ForecastUrgency =
+  "CRITICAL" | "REORDER_SOON" | "HEALTHY" | "NO_DEMAND";
 
 export interface ForecastInputItem {
   variantId: string;
@@ -48,19 +49,28 @@ export function computeDemandForecast(
   const rows: ForecastRow[] = items.map((item) => {
     const sold = Math.max(0, item.soldInWindow);
     const velocityDec = new Decimal(sold).div(safeDays);
-    const dailyVelocity = Number(velocityDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2));
-    const projected30DayDemand = Math.ceil(velocityDec.mul(targetCoverDays).toNumber());
+    const dailyVelocity = Number(
+      velocityDec.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)
+    );
+    const projected30DayDemand = Math.ceil(
+      velocityDec.mul(targetCoverDays).toNumber()
+    );
 
     const daysOfStockLeft =
       sold > 0
-        ? Math.floor(new Decimal(Math.max(0, item.stockQty)).div(velocityDec).toNumber())
+        ? Math.floor(
+            new Decimal(Math.max(0, item.stockQty)).div(velocityDec).toNumber()
+          )
         : null;
 
     const targetStock = Math.max(item.reorderLevel * 2, projected30DayDemand);
     const suggestedReorderQty = Math.max(0, targetStock - item.stockQty);
 
     let urgency: ForecastUrgency = "HEALTHY";
-    if (item.stockQty <= 0 || (daysOfStockLeft !== null && daysOfStockLeft <= 7)) {
+    if (
+      item.stockQty <= 0 ||
+      (daysOfStockLeft !== null && daysOfStockLeft <= 7)
+    ) {
       urgency = "CRITICAL";
     } else if (
       item.stockQty <= item.reorderLevel ||
@@ -85,7 +95,10 @@ export function computeDemandForecast(
       daysOfStockLeft,
       suggestedReorderQty,
       ...(includeCost
-        ? { estimatedReorderCostPaise: BigInt(suggestedReorderQty) * item.unitCostPaise }
+        ? {
+            estimatedReorderCostPaise:
+              BigInt(suggestedReorderQty) * item.unitCostPaise,
+          }
         : {}),
       urgency,
     };
@@ -106,7 +119,10 @@ export function computeDemandForecast(
   });
 }
 
-export async function getDemandForecastForBranch(actor: AuthUser, lookbackDays = 90) {
+export async function getDemandForecastForBranch(
+  actor: AuthUser,
+  lookbackDays = 90
+) {
   const safeDays = Math.min(365, Math.max(7, lookbackDays));
   const since = new Date(Date.now() - safeDays * 86_400_000);
   const canViewCost = hasPermission(actor, PERMISSIONS.VIEW_PURCHASE_COST);

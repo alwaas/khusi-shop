@@ -3,7 +3,11 @@ import { z } from "zod";
 import { LedgerEntryType, PricingTier, type Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
 import { rupeesToPaise } from "@/lib/money";
 import { writeAuditLog } from "@/server/audit";
@@ -49,7 +53,11 @@ export async function GET(req: NextRequest) {
 
     const customers = await prisma.customer.findMany({
       where,
-      orderBy: [{ isWalkIn: "desc" }, { currentBalancePaise: "desc" }, { name: "asc" }],
+      orderBy: [
+        { isWalkIn: "desc" },
+        { currentBalancePaise: "desc" },
+        { name: "asc" },
+      ],
     });
 
     return jsonOk({ data: customers });
@@ -72,7 +80,11 @@ export async function POST(req: NextRequest) {
       where: { branchId_phone: { branchId: user.branchId, phone } },
     });
     if (dup) {
-      throw new AppError(409, "DUPLICATE_PHONE", `Customer with phone ${phone} already exists`);
+      throw new AppError(
+        409,
+        "DUPLICATE_PHONE",
+        `Customer with phone ${phone} already exists`
+      );
     }
 
     const creditLimitPaise = rupeesToPaise(parsed.creditLimitRupees);

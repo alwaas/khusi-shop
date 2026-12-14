@@ -3,12 +3,18 @@ import { z } from "zod";
 import { NotificationChannel, NotificationEventType } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { dispatchCustomerNotification } from "@/server/services/notification.service";
 
 const sendSchema = z.object({
-  mode: z.enum(["CUSTOMER_REMINDER", "ANNOUNCEMENT"]).default("CUSTOMER_REMINDER"),
+  mode: z
+    .enum(["CUSTOMER_REMINDER", "ANNOUNCEMENT"])
+    .default("CUSTOMER_REMINDER"),
   customerId: z.string().optional(),
   eventType: z
     .enum([
@@ -37,7 +43,10 @@ export async function GET() {
       prisma.notification.findMany({
         where:
           user.roleCode === "CUSTOMER"
-            ? { branchId: user.branchId, customerId: user.customerId || "__none__" }
+            ? {
+                branchId: user.branchId,
+                customerId: user.customerId || "__none__",
+              }
             : { branchId: user.branchId },
         include: {
           customer: { select: { id: true, name: true, phone: true } },
@@ -81,7 +90,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (!parsed.customerId) {
-      return jsonOk({ error: { code: "CUSTOMER_REQUIRED", message: "customerId is required" } }, 400);
+      return jsonOk(
+        {
+          error: {
+            code: "CUSTOMER_REQUIRED",
+            message: "customerId is required",
+          },
+        },
+        400
+      );
     }
 
     const result = await dispatchCustomerNotification({
@@ -110,7 +127,9 @@ export async function PATCH(req: NextRequest) {
       where: {
         branchId: user.branchId,
         ...(body.id ? { id: body.id } : {}),
-        ...(user.roleCode === "CUSTOMER" ? { customerId: user.customerId || "__none__" } : {}),
+        ...(user.roleCode === "CUSTOMER"
+          ? { customerId: user.customerId || "__none__" }
+          : {}),
       },
       data: { isRead: true },
     });

@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
-import { hasPermission, PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  hasPermission,
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError } from "@/server/errors";
 import { buildTallyVouchersXml } from "@/server/services/tally.service";
 
@@ -14,7 +19,9 @@ export async function GET(req: NextRequest) {
     const fromParam = req.nextUrl.searchParams.get("from");
     const toParam = req.nextUrl.searchParams.get("to");
     const to = toParam ? new Date(`${toParam}T23:59:59.999Z`) : new Date();
-    const from = fromParam ? new Date(fromParam) : new Date(to.getTime() - 30 * 86_400_000);
+    const from = fromParam
+      ? new Date(fromParam)
+      : new Date(to.getTime() - 30 * 86_400_000);
 
     const canSeePurchases = hasPermission(user, PERMISSIONS.VIEW_PURCHASE_COST);
 

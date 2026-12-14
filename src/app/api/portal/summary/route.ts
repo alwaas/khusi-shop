@@ -8,29 +8,34 @@ export async function GET() {
   try {
     const user = await requireSessionUser();
     if (user.roleCode !== "CUSTOMER" || !user.customerId) {
-      throw new AppError(403, "FORBIDDEN", "Customer portal access requires a linked CUSTOMER account");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Customer portal access requires a linked CUSTOMER account"
+      );
     }
 
-    const [statement, sales, payments, announcements, setting] = await Promise.all([
-      getCustomerStatement(user.branchId, user.customerId),
-      prisma.sale.findMany({
-        where: { branchId: user.branchId, customerId: user.customerId },
-        include: { items: true },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-      }),
-      prisma.payment.findMany({
-        where: { branchId: user.branchId, customerId: user.customerId },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-      }),
-      prisma.announcement.findMany({
-        where: { branchId: user.branchId, isActive: true },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
-      prisma.setting.findUnique({ where: { branchId: user.branchId } }),
-    ]);
+    const [statement, sales, payments, announcements, setting] =
+      await Promise.all([
+        getCustomerStatement(user.branchId, user.customerId),
+        prisma.sale.findMany({
+          where: { branchId: user.branchId, customerId: user.customerId },
+          include: { items: true },
+          orderBy: { createdAt: "desc" },
+          take: 30,
+        }),
+        prisma.payment.findMany({
+          where: { branchId: user.branchId, customerId: user.customerId },
+          orderBy: { createdAt: "desc" },
+          take: 30,
+        }),
+        prisma.announcement.findMany({
+          where: { branchId: user.branchId, isActive: true },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        }),
+        prisma.setting.findUnique({ where: { branchId: user.branchId } }),
+      ]);
 
     const upiDeepLink =
       setting?.upiVpa && statement.customer.currentBalancePaise > 0n

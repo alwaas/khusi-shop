@@ -2,7 +2,10 @@ import type { MovementType, Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
 import { publishRealtimeEvent } from "../realtime";
-import { getStockHealthStatus, getSuggestedReorderQty } from "@/lib/stock-status";
+import {
+  getStockHealthStatus,
+  getSuggestedReorderQty,
+} from "@/lib/stock-status";
 
 export interface StockMovementInput {
   branchId: string;
@@ -27,7 +30,11 @@ export async function applyStockMovementTx(
   input: StockMovementInput
 ) {
   if (!Number.isInteger(input.quantityDelta) || input.quantityDelta === 0) {
-    throw new AppError(400, "INVALID_QTY", "Stock movement delta must be a non-zero integer");
+    throw new AppError(
+      400,
+      "INVALID_QTY",
+      "Stock movement delta must be a non-zero integer"
+    );
   }
 
   const lockedRows = await tx.$queryRaw<
@@ -41,7 +48,11 @@ export async function applyStockMovementTx(
 
   const variant = lockedRows[0];
   if (!variant) {
-    throw new AppError(404, "VARIANT_NOT_FOUND", "Item variant not found in this branch");
+    throw new AppError(
+      404,
+      "VARIANT_NOT_FOUND",
+      "Item variant not found in this branch"
+    );
   }
 
   const nextQty = variant.stockQty + input.quantityDelta;
@@ -136,7 +147,10 @@ export async function reconcileVariantStock(variantId: string) {
 /**
  * Classifies active branch variants into GREEN / AMBER / RED and builds supplier purchase list.
  */
-export async function getLowStockSummary(branchId: string, supplierId?: string | null) {
+export async function getLowStockSummary(
+  branchId: string,
+  supplierId?: string | null
+) {
   const variants = await prisma.itemVariant.findMany({
     where: {
       branchId,
@@ -192,13 +206,21 @@ export async function getLowStockSummary(branchId: string, supplierId?: string |
       stockQty: v.stockQty,
       reorderLevel: v.reorderLevel,
       health,
-      suggestedOrderQty: health === "GREEN" ? 0 : getSuggestedReorderQty(v.stockQty, v.reorderLevel),
+      suggestedOrderQty:
+        health === "GREEN"
+          ? 0
+          : getSuggestedReorderQty(v.stockQty, v.reorderLevel),
       purchasePricePaise: v.purchasePricePaise,
     };
   });
 
   return {
-    counts: { green: greenCount, amber: amberCount, red: redCount, total: items.length },
+    counts: {
+      green: greenCount,
+      amber: amberCount,
+      red: redCount,
+      total: items.length,
+    },
     items,
   };
 }

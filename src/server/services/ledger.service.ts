@@ -31,8 +31,16 @@ export async function appendLedgerEntryTx(
 
   const debitPaise = input.debitPaise ?? 0n;
   const creditPaise = input.creditPaise ?? 0n;
-  if (debitPaise < 0n || creditPaise < 0n || (debitPaise === 0n && creditPaise === 0n)) {
-    throw new AppError(400, "INVALID_LEDGER_ENTRY", "Ledger entry must have positive debit or credit");
+  if (
+    debitPaise < 0n ||
+    creditPaise < 0n ||
+    (debitPaise === 0n && creditPaise === 0n)
+  ) {
+    throw new AppError(
+      400,
+      "INVALID_LEDGER_ENTRY",
+      "Ledger entry must have positive debit or credit"
+    );
   }
 
   const locked = await tx.$queryRaw<
@@ -46,7 +54,11 @@ export async function appendLedgerEntryTx(
 
   const customer = locked[0];
   if (!customer) {
-    throw new AppError(404, "CUSTOMER_NOT_FOUND", "Customer not found in branch");
+    throw new AppError(
+      404,
+      "CUSTOMER_NOT_FOUND",
+      "Customer not found in branch"
+    );
   }
 
   const nextBalance = customer.currentBalancePaise + debitPaise - creditPaise;
@@ -78,7 +90,12 @@ export async function appendLedgerEntryTx(
 export async function reconcileCustomerLedger(customerId: string) {
   const customer = await prisma.customer.findUnique({
     where: { id: customerId },
-    select: { id: true, name: true, openingBalancePaise: true, currentBalancePaise: true },
+    select: {
+      id: true,
+      name: true,
+      openingBalancePaise: true,
+      currentBalancePaise: true,
+    },
   });
   if (!customer) {
     throw new AppError(404, "CUSTOMER_NOT_FOUND", "Customer not found");
@@ -99,7 +116,9 @@ export async function reconcileCustomerLedger(customerId: string) {
     sumNet += e.debitPaise - e.creditPaise;
   }
 
-  const expectedBalance = hasOpeningEntry ? sumNet : customer.openingBalancePaise + sumNet;
+  const expectedBalance = hasOpeningEntry
+    ? sumNet
+    : customer.openingBalancePaise + sumNet;
 
   return {
     customerId: customer.id,
@@ -164,7 +183,10 @@ export async function getCustomerStatement(
 
   for (const s of openSales) {
     const refDate = s.dueDate ?? s.createdAt;
-    const days = Math.max(0, Math.floor((nowMs - refDate.getTime()) / 86_400_000));
+    const days = Math.max(
+      0,
+      Math.floor((nowMs - refDate.getTime()) / 86_400_000)
+    );
     ageing.totalInvoiceDuePaise += s.duePaise;
     if (days <= 7) ageing.bucket0to7Paise += s.duePaise;
     else if (days <= 30) ageing.bucket8to30Paise += s.duePaise;

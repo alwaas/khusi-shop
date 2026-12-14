@@ -1,4 +1,5 @@
-export type EffectivePricingTier = "RETAIL" | "WHOLESALE" | "BULK" | "CUSTOMER_SPECIFIC";
+export type EffectivePricingTier =
+  "RETAIL" | "WHOLESALE" | "BULK" | "CUSTOMER_SPECIFIC";
 
 export interface VariantPriceProfile {
   retailPricePaise: bigint;

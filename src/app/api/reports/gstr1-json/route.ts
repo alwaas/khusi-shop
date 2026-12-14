@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError } from "@/server/errors";
 import { buildGstr1Json } from "@/server/services/gst-filing.service";
 
@@ -14,7 +18,9 @@ export async function GET(req: NextRequest) {
     const fromParam = req.nextUrl.searchParams.get("from");
     const toParam = req.nextUrl.searchParams.get("to");
     const to = toParam ? new Date(`${toParam}T23:59:59.999Z`) : new Date();
-    const from = fromParam ? new Date(fromParam) : new Date(to.getTime() - 30 * 86_400_000);
+    const from = fromParam
+      ? new Date(fromParam)
+      : new Date(to.getTime() - 30 * 86_400_000);
 
     const [setting, sales] = await Promise.all([
       prisma.setting.findUnique({ where: { branchId: user.branchId } }),

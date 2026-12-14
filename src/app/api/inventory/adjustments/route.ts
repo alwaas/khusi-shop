@@ -3,7 +3,11 @@ import { z } from "zod";
 import { MovementType } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { applyStockMovementTx } from "@/server/services/inventory.service";
 import { writeAuditLog } from "@/server/audit";
@@ -11,7 +15,10 @@ import { writeAuditLog } from "@/server/audit";
 const schema = z.object({
   variantId: z.string().min(1),
   movementType: z.enum(["MANUAL_ADJUSTMENT", "DAMAGE_OUT"]),
-  quantityDelta: z.number().int().refine((n) => n !== 0, "Delta cannot be zero"),
+  quantityDelta: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, "Delta cannot be zero"),
   reason: z.string().min(3).max(250),
 });
 

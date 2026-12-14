@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { requireSessionUser } from "@/server/auth";
-import { hasPermission, PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  hasPermission,
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { generateReportsSummary } from "@/server/services/report.service";
 
@@ -30,14 +35,19 @@ export async function GET(req: NextRequest) {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Staff accounts are not permitted to view profit or purchase cost reports",
+            message:
+              "Staff accounts are not permitted to view profit or purchase cost reports",
           },
         },
         403
       );
     }
 
-    const report = await generateReportsSummary(user, { from, to }, wantsProfit);
+    const report = await generateReportsSummary(
+      user,
+      { from, to },
+      wantsProfit
+    );
     return jsonOk(report);
   } catch (err) {
     return jsonError(err);

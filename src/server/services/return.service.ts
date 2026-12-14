@@ -36,7 +36,11 @@ export async function processReturn(
   ipAddress?: string | null
 ) {
   if (!input.items.length) {
-    throw new AppError(400, "EMPTY_RETURN", "At least one return item is required");
+    throw new AppError(
+      400,
+      "EMPTY_RETURN",
+      "At least one return item is required"
+    );
   }
 
   const branchId = actor.branchId;
@@ -44,7 +48,11 @@ export async function processReturn(
   return prisma.$transaction(async (tx) => {
     if (input.returnType === ReturnType.SALES_RETURN) {
       if (!input.saleId) {
-        throw new AppError(400, "SALE_ID_REQUIRED", "Original sale invoice is required for sales return");
+        throw new AppError(
+          400,
+          "SALE_ID_REQUIRED",
+          "Original sale invoice is required for sales return"
+        );
       }
 
       const sale = await tx.sale.findFirst({
@@ -68,13 +76,23 @@ export async function processReturn(
 
       for (const line of input.items) {
         if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
-          throw new AppError(400, "INVALID_QTY", "Return quantity must be positive");
+          throw new AppError(
+            400,
+            "INVALID_QTY",
+            "Return quantity must be positive"
+          );
         }
-        const saleItem = sale.items.find(
-          (si) => (line.saleItemId ? si.id === line.saleItemId : si.variantId === line.variantId)
+        const saleItem = sale.items.find((si) =>
+          line.saleItemId
+            ? si.id === line.saleItemId
+            : si.variantId === line.variantId
         );
         if (!saleItem) {
-          throw new AppError(400, "ITEM_NOT_IN_SALE", "Returned item does not belong to this invoice");
+          throw new AppError(
+            400,
+            "ITEM_NOT_IN_SALE",
+            "Returned item does not belong to this invoice"
+          );
         }
 
         const prevReturnedAgg = await tx.returnItem.aggregate({
@@ -90,7 +108,8 @@ export async function processReturn(
           );
         }
 
-        const unitRefundPaise = saleItem.lineTotalPaise / BigInt(saleItem.quantity);
+        const unitRefundPaise =
+          saleItem.lineTotalPaise / BigInt(saleItem.quantity);
         const lineTotalPaise = unitRefundPaise * BigInt(line.quantity);
         totalReturnPaise += lineTotalPaise;
 
@@ -179,7 +198,10 @@ export async function processReturn(
             input.settlement === ReturnSettlement.CREDIT_NOTE
               ? LedgerEntryType.CREDIT_NOTE
               : LedgerEntryType.REFUND,
-          creditPaise: input.settlement === ReturnSettlement.CREDIT_NOTE ? totalReturnPaise : 0n,
+          creditPaise:
+            input.settlement === ReturnSettlement.CREDIT_NOTE
+              ? totalReturnPaise
+              : 0n,
           debitPaise: 0n,
           ...(input.settlement === ReturnSettlement.REFUND
             ? { creditPaise: totalReturnPaise }
@@ -192,8 +214,12 @@ export async function processReturn(
       }
 
       // Adjust sale duePaise if credit note reduces remaining due
-      if (input.settlement === ReturnSettlement.CREDIT_NOTE && sale.duePaise > 0n) {
-        const reduceDue = totalReturnPaise < sale.duePaise ? totalReturnPaise : sale.duePaise;
+      if (
+        input.settlement === ReturnSettlement.CREDIT_NOTE &&
+        sale.duePaise > 0n
+      ) {
+        const reduceDue =
+          totalReturnPaise < sale.duePaise ? totalReturnPaise : sale.duePaise;
         const nextDue = sale.duePaise - reduceDue;
         await tx.sale.update({
           where: { id: sale.id },
@@ -227,7 +253,11 @@ export async function processReturn(
 
     // PURCHASE_RETURN
     if (!input.supplierId) {
-      throw new AppError(400, "SUPPLIER_REQUIRED", "Supplier is required for purchase return");
+      throw new AppError(
+        400,
+        "SUPPLIER_REQUIRED",
+        "Supplier is required for purchase return"
+      );
     }
 
     const supplier = await tx.supplier.findFirst({
@@ -248,7 +278,11 @@ export async function processReturn(
 
     for (const line of input.items) {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
-        throw new AppError(400, "INVALID_QTY", "Return quantity must be positive");
+        throw new AppError(
+          400,
+          "INVALID_QTY",
+          "Return quantity must be positive"
+        );
       }
       const variant = await tx.itemVariant.findFirst({
         where: { id: line.variantId, branchId },

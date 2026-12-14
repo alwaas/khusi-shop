@@ -89,7 +89,11 @@ export async function dispatchCustomerNotification(input: {
       message: input.message,
     });
     if (!res.delivered) {
-      throw new AppError(502, "PROVIDER_DELIVERY_FAILED", res.reason || "WhatsApp delivery failed");
+      throw new AppError(
+        502,
+        "PROVIDER_DELIVERY_FAILED",
+        res.reason || "WhatsApp delivery failed"
+      );
     }
   } else if (input.channel === "SMS") {
     const sms = new SmsStubProvider();
@@ -109,11 +113,17 @@ export async function dispatchCustomerNotification(input: {
       message: input.message,
     });
     if (!res.delivered) {
-      throw new AppError(502, "PROVIDER_DELIVERY_FAILED", res.reason || "SMS delivery failed");
+      throw new AppError(
+        502,
+        "PROVIDER_DELIVERY_FAILED",
+        res.reason || "SMS delivery failed"
+      );
     }
   }
   const whatsappUrl =
-    phone && phone !== "0000000000" ? buildWhatsAppClickToChatUrl(phone, input.message) : null;
+    phone && phone !== "0000000000"
+      ? buildWhatsAppClickToChatUrl(phone, input.message)
+      : null;
 
   const notification = await prisma.notification.create({
     data: {
@@ -131,7 +141,11 @@ export async function dispatchCustomerNotification(input: {
   });
 
   // Attempt free Web Push if configured and user has subscriptions
-  if (input.channel === "WEB_PUSH" && customer.portalUser && getWebPushConfigured()) {
+  if (
+    input.channel === "WEB_PUSH" &&
+    customer.portalUser &&
+    getWebPushConfigured()
+  ) {
     const subs = await prisma.pushSubscription.findMany({
       where: { userId: customer.portalUser.id },
     });

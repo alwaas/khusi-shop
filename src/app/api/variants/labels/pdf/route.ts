@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError } from "@/server/errors";
 import { generateBarcodeLabelsPdf } from "@/server/pdf/generators";
 
@@ -36,7 +40,8 @@ export async function POST(req: NextRequest) {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="khusi-barcode-labels.pdf"',
+        "Content-Disposition":
+          'attachment; filename="khusi-barcode-labels.pdf"',
       },
     });
   } catch (err) {

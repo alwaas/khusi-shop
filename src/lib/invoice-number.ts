@@ -12,7 +12,11 @@ export function getIndianFinancialYear(date: Date = new Date()): string {
 /**
  * Formats a sequential financial-year invoice number (e.g. "INV/26-27/00001").
  */
-export function formatInvoiceNumber(prefix: string, financialYear: string, sequence: number): string {
+export function formatInvoiceNumber(
+  prefix: string,
+  financialYear: string,
+  sequence: number
+): string {
   const cleanPrefix = prefix.trim().toUpperCase() || "INV";
   return `${cleanPrefix}/${financialYear}/${String(sequence).padStart(5, "0")}`;
 }

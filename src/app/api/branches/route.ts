@@ -30,11 +30,19 @@ export async function POST(req: NextRequest) {
     await verifySameOrigin();
     const user = await requireSessionUser();
     if (user.roleCode !== "OWNER") {
-      throw new AppError(403, "FORBIDDEN", "Only OWNER can create new shop branches");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Only OWNER can create new shop branches"
+      );
     }
 
     const parsed = createBranchSchema.parse(await req.json());
-    const branch = await createBranch(parsed, user, req.headers.get("x-forwarded-for"));
+    const branch = await createBranch(
+      parsed,
+      user,
+      req.headers.get("x-forwarded-for")
+    );
     return jsonOk({ branch }, 201);
   } catch (err) {
     return jsonError(err);

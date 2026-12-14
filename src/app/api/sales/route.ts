@@ -3,7 +3,12 @@ import { z } from "zod";
 import { PaymentMode, PricingTier, type Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { hasPermission, PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  hasPermission,
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { rupeesToPaise } from "@/lib/money";
 import { createSale } from "@/server/services/sale.service";
@@ -15,7 +20,9 @@ const createSaleSchema = z.object({
   isInterState: z.boolean().optional(),
   invoiceDiscountRupees: z.union([z.number(), z.string()]).optional(),
   paidRupees: z.union([z.number(), z.string()]).optional(),
-  paymentMode: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CARD", "OTHER"]).optional(),
+  paymentMode: z
+    .enum(["CASH", "UPI", "BANK_TRANSFER", "CARD", "OTHER"])
+    .optional(),
   utrReference: z.string().max(80).optional(),
   dueDate: z.string().optional().nullable(),
   notes: z.string().max(300).optional(),
@@ -26,7 +33,10 @@ const createSaleSchema = z.object({
       z.object({
         variantId: z.string().min(1),
         quantity: z.number().int().positive(),
-        unitPriceRupeesOverride: z.union([z.number(), z.string()]).optional().nullable(),
+        unitPriceRupeesOverride: z
+          .union([z.number(), z.string()])
+          .optional()
+          .nullable(),
         discountRupees: z.union([z.number(), z.string()]).optional(),
       })
     )
@@ -42,8 +52,14 @@ export async function GET(req: NextRequest) {
     const q = (req.nextUrl.searchParams.get("q") || "").trim();
     const status = req.nextUrl.searchParams.get("status") || undefined;
     const customerId = req.nextUrl.searchParams.get("customerId") || undefined;
-    const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
-    const pageSize = Math.min(100, Math.max(1, Number(req.nextUrl.searchParams.get("pageSize") || "25")));
+    const page = Math.max(
+      1,
+      Number(req.nextUrl.searchParams.get("page") || "1")
+    );
+    const pageSize = Math.min(
+      100,
+      Math.max(1, Number(req.nextUrl.searchParams.get("pageSize") || "25"))
+    );
 
     const where: Prisma.SaleWhereInput = {
       branchId: user.branchId,
@@ -73,7 +89,9 @@ export async function GET(req: NextRequest) {
           dueDate: true,
           status: true,
           createdAt: true,
-          customer: { select: { id: true, name: true, phone: true, pricingTier: true } },
+          customer: {
+            select: { id: true, name: true, phone: true, pricingTier: true },
+          },
           createdBy: { select: { id: true, name: true } },
           items: {
             select: {
@@ -130,13 +148,17 @@ export async function POST(req: NextRequest) {
       {
         customerId: body.customerId,
         idempotencyKey: body.idempotencyKey,
-        pricingTierOverride: body.pricingTierOverride as PricingTier | undefined,
+        pricingTierOverride: body.pricingTierOverride as
+          PricingTier | undefined,
         isInterState: body.isInterState,
         invoiceDiscountPaise:
           body.invoiceDiscountRupees !== undefined
             ? rupeesToPaise(body.invoiceDiscountRupees)
             : 0n,
-        paidPaise: body.paidRupees !== undefined ? rupeesToPaise(body.paidRupees) : undefined,
+        paidPaise:
+          body.paidRupees !== undefined
+            ? rupeesToPaise(body.paidRupees)
+            : undefined,
         paymentMode: body.paymentMode as PaymentMode | undefined,
         utrReference: body.utrReference,
         dueDate: body.dueDate ? new Date(body.dueDate) : null,
@@ -147,10 +169,14 @@ export async function POST(req: NextRequest) {
           variantId: i.variantId,
           quantity: i.quantity,
           unitPricePaiseOverride:
-            i.unitPriceRupeesOverride !== undefined && i.unitPriceRupeesOverride !== null
+            i.unitPriceRupeesOverride !== undefined &&
+            i.unitPriceRupeesOverride !== null
               ? rupeesToPaise(i.unitPriceRupeesOverride)
               : null,
-          discountPaise: i.discountRupees !== undefined ? rupeesToPaise(i.discountRupees) : 0n,
+          discountPaise:
+            i.discountRupees !== undefined
+              ? rupeesToPaise(i.discountRupees)
+              : 0n,
         })),
       },
       user,
@@ -167,7 +193,11 @@ export async function POST(req: NextRequest) {
     };
 
     return jsonOk(
-      { sale: sanitizedSale, replayed: res.replayed, creditWarning: res.creditWarning },
+      {
+        sale: sanitizedSale,
+        replayed: res.replayed,
+        creditWarning: res.creditWarning,
+      },
       res.replayed ? 200 : 201
     );
   } catch (err) {

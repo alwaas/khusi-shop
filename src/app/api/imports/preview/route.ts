@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
 import {
   IMPORT_TEMPLATE_COLUMNS,
@@ -23,7 +27,11 @@ export async function POST(req: NextRequest) {
         rows: Record<string, string>[];
         mapping?: Partial<Record<ImportColumnKey, string>>;
       };
-      const preview = await previewImportRows(user.branchId, body.rows || [], body.mapping || {});
+      const preview = await previewImportRows(
+        user.branchId,
+        body.rows || [],
+        body.mapping || {}
+      );
       return jsonOk({
         fileName: body.fileName || "import.csv",
         expectedColumns: IMPORT_TEMPLATE_COLUMNS,
@@ -36,7 +44,11 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get("file");
     if (!file || !(file instanceof File)) {
-      throw new AppError(400, "FILE_REQUIRED", "Please attach an Excel (.xlsx) or CSV file");
+      throw new AppError(
+        400,
+        "FILE_REQUIRED",
+        "Please attach an Excel (.xlsx) or CSV file"
+      );
     }
 
     const mappingRaw = formData.get("mapping");

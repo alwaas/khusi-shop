@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
-import { clearAllSessionCaches, requireSessionUser, verifySameOrigin } from "@/server/auth";
+import {
+  clearAllSessionCaches,
+  requireSessionUser,
+  verifySameOrigin,
+} from "@/server/auth";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
 import { writeAuditLog } from "@/server/audit";
 
@@ -14,11 +18,17 @@ export async function POST(req: NextRequest) {
     await verifySameOrigin();
     const user = await requireSessionUser();
     if (user.roleCode !== "OWNER") {
-      throw new AppError(403, "FORBIDDEN", "Only OWNER can switch active shop branches");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Only OWNER can switch active shop branches"
+      );
     }
 
     const { branchId } = switchSchema.parse(await req.json());
-    const branch = await prisma.branch.findFirst({ where: { id: branchId, isActive: true } });
+    const branch = await prisma.branch.findFirst({
+      where: { id: branchId, isActive: true },
+    });
     if (!branch) {
       throw new AppError(404, "BRANCH_NOT_FOUND", "Target branch not found");
     }

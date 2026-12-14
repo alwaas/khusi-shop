@@ -22,7 +22,9 @@ const createPaymentSchema = z.object({
 export async function GET(req: NextRequest) {
   try {
     const user = await requireSessionUser();
-    const status = req.nextUrl.searchParams.get("status") as PaymentStatus | null;
+    const status = req.nextUrl.searchParams.get(
+      "status"
+    ) as PaymentStatus | null;
     const customerId = req.nextUrl.searchParams.get("customerId") || undefined;
 
     if (user.roleCode === "CUSTOMER") {
@@ -71,7 +73,11 @@ export async function POST(req: NextRequest) {
 
     if (user.roleCode === "CUSTOMER") {
       if (user.customerId !== body.customerId) {
-        throw new AppError(403, "FORBIDDEN", "Cannot submit payment for another customer");
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "Cannot submit payment for another customer"
+        );
       }
     } else {
       requirePermission(user, PERMISSIONS.SUBMIT_PAYMENT);
@@ -87,7 +93,8 @@ export async function POST(req: NextRequest) {
         notes: body.notes ?? null,
         idempotencyKey: body.idempotencyKey,
         // Never allow CUSTOMER role to auto-verify
-        autoVerifyIfAuthorized: user.roleCode !== "CUSTOMER" && Boolean(body.autoVerify),
+        autoVerifyIfAuthorized:
+          user.roleCode !== "CUSTOMER" && Boolean(body.autoVerify),
       },
       user,
       req.headers.get("x-forwarded-for")

@@ -38,9 +38,9 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 - **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run build` (`56/56` routes compiled).
 - **Unit & Integration (`pnpm run test:coverage`):** **35 / 35 passed** across 7 test suites (`forecast.service.ts` 100%, `branch.service.ts` 94.23%, `gst-filing.service.ts` 92.62%, `tally.service.ts` 93.33% alongside v1.0 critical modules).
 - **Playwright E2E (`pnpm run test:e2e`):** **14 / 14 passed** across `chromium-desktop` and `chromium-mobile` (`Pixel 5`).
-- **Load Test (`pnpm run test:load`):** Stage 20 users = `0` errors, `109.59` RPS, p95 `261.27 ms`; Stage 50 users = `0` errors, `122.54` RPS, p95 `480.28 ms`.
-- **Security Audit:** 6/6 OWASP probes passed. `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.
-- **Database Integrity & Backup/Restore:** Live SQL reconciliation confirmed `0` stock mismatches and `0` ledger mismatches. `.\scripts\backup.ps1` (`113,243` bytes) restored cleanly via `.\scripts\restore.ps1` into `khusi_erp_restore_verify` (`55` items, `110` variants, `11` customers, `4` sales, `9` ledger entries).
+- **Load Test (`pnpm run test:load`):** Stage 20 users (`200` reqs) = `0` errors, `82.62` RPS, p50 `210.43 ms`, p95 `376.66 ms`; Stage 50 users (`400` reqs) = `0` errors, `94.67` RPS, p95 `688.05 ms` (single-node Windows localhost).
+- **Security Audit:** All OWASP probes passed (headers, 401, CSRF, SQLi, Staff 403 cost/profit/consolidated/forecast, Customer 403 IDOR on ledger/E-Way Bill/80mm receipt). `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.
+- **Database Integrity & Backup/Restore:** Live SQL reconciliation confirmed `0` stock mismatches and `0` ledger mismatches. `.\scripts\backup.ps1` (`159,321` bytes) restored cleanly via `.\scripts\restore.ps1` into `khusi_erp_restore_verify` (`79` items, `134` variants, `21` customers, `47` sales, `10` branch transfers, `0` mismatches).
 
 ## 5. Seeded Demo Credentials (Change Immediately in Production!)
 - **Owner:** `owner@khusishop.local` / `KhusiOwner@2026`

@@ -35,14 +35,20 @@ export default function PaymentsPage() {
     loadPayments();
   }, [loadPayments]);
 
-  const handleDecision = async (paymentId: string, decision: "VERIFY" | "REJECT") => {
+  const handleDecision = async (
+    paymentId: string,
+    decision: "VERIFY" | "REJECT"
+  ) => {
     setMsg(null);
     const res = await fetch(`/api/payments/${paymentId}/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         decision,
-        rejectedReason: decision === "REJECT" ? "UTR not matched in bank statement" : undefined,
+        rejectedReason:
+          decision === "REJECT"
+            ? "UTR not matched in bank statement"
+            : undefined,
       }),
     });
     const json = await res.json();
@@ -50,21 +56,26 @@ export default function PaymentsPage() {
       setMsg(json?.error?.message || "Action failed");
       return;
     }
-    setMsg(`Payment ${decision === "VERIFY" ? "verified & ledger credited" : "rejected"}.`);
+    setMsg(
+      `Payment ${decision === "VERIFY" ? "verified & ledger credited" : "rejected"}.`
+    );
     loadPayments();
   };
 
   return (
-    <ErpShell onRealtimeEvent={(ev) => {
-      if (ev.eventType === "payment.updated") loadPayments();
-    }}>
+    <ErpShell
+      onRealtimeEvent={(ev) => {
+        if (ev.eventType === "payment.updated") loadPayments();
+      }}
+    >
       <div className="space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
             Payments & UPI Verification
           </h1>
           <p className="text-xs text-slate-500">
-            Customer-submitted UPI UTR references remain pending until verified against shop bank/UPI app
+            Customer-submitted UPI UTR references remain pending until verified
+            against shop bank/UPI app
           </p>
         </div>
 
@@ -119,16 +130,24 @@ export default function PaymentsPage() {
               ) : (
                 payments.map((p) => (
                   <tr key={p.id}>
-                    <td className="p-3 text-slate-500">{formatDateTime(p.createdAt)}</td>
+                    <td className="p-3 text-slate-500">
+                      {formatDateTime(p.createdAt)}
+                    </td>
                     <td className="p-3 font-semibold">{p.customer.name}</td>
                     <td className="p-3">
                       <span className="font-semibold">{p.paymentMode}</span>
                       {p.utrReference && (
-                        <span className="block text-[11px] text-slate-500">UTR: {p.utrReference}</span>
+                        <span className="block text-[11px] text-slate-500">
+                          UTR: {p.utrReference}
+                        </span>
                       )}
                     </td>
-                    <td className="p-3">{p.sale?.invoiceNumber || "On Account"}</td>
-                    <td className="tabular-nums p-3 text-right font-bold">{inr(p.amountPaise)}</td>
+                    <td className="p-3">
+                      {p.sale?.invoiceNumber || "On Account"}
+                    </td>
+                    <td className="tabular-nums p-3 text-right font-bold">
+                      {inr(p.amountPaise)}
+                    </td>
                     <td className="p-3">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${

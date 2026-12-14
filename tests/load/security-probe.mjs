@@ -85,6 +85,45 @@ async function main() {
   });
   assert(idorRes.status === 403, `IDOR check failed: customer read another customer's ledger (${idorRes.status})`);
 
+  // 7. v1.1-v1.3 RBAC & IDOR boundaries
+  const staffConsol = await fetch(`${BASE_URL}/api/branches/consolidated`, {
+    headers: { cookie: staffCookie },
+  });
+  assert(staffConsol.status === 403, `Staff must get 403 on consolidated branch P&L, got ${staffConsol.status}`);
+
+  const staffForecast = await fetch(`${BASE_URL}/api/inventory/forecast`, {
+    headers: { cookie: staffCookie },
+  });
+  assert(staffForecast.status === 200, `Staff forecast expected 200, got ${staffForecast.status}`);
+  const sfJson = await staffForecast.json();
+  if (sfJson.rows?.[0]) {
+    assert(
+      sfJson.rows[0].estimatedReorderCostPaise === undefined,
+      "Staff forecast must NOT receive estimatedReorderCostPaise"
+    );
+  }
+
+  const ownerSalesRes = await fetch(`${BASE_URL}/api/sales?pageSize=20`, {
+    headers: { cookie: ownerCookie },
+  });
+  const ownerSales = (await ownerSalesRes.json()).data || [];
+  const otherSale = ownerSales.find((s) => s.customerId === otherCust.id) || ownerSales[0];
+  if (otherSale) {
+    const custEway = await fetch(`${BASE_URL}/api/sales/${otherSale.id}/eway-bill`, {
+      headers: { cookie: custCookie },
+    });
+    assert(custEway.status === 403, `Customer must get 403 on E-Way Bill JSON, got ${custEway.status}`);
+    if (otherSale.customerId === otherCust.id) {
+      const custReceiptIdor = await fetch(`${BASE_URL}/api/sales/${otherSale.id}/receipt`, {
+        headers: { cookie: custCookie },
+      });
+      assert(
+        custReceiptIdor.status === 403,
+        `Customer IDOR check failed on 80mm receipt (${custReceiptIdor.status})`
+      );
+    }
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -94,8 +133,8 @@ async function main() {
           "Unauthenticated 401 guard",
           "Cross-origin CSRF 403 rejection",
           "SQL injection parameterized query safety",
-          "Staff RBAC purchase cost & profit 403 restriction",
-          "Customer IDOR & admin isolation 403 protection",
+          "Staff RBAC purchase cost, consolidated P&L & forecast cost restriction",
+          "Customer IDOR & admin/E-Way Bill/receipt isolation 403 protection",
         ],
       },
       null,

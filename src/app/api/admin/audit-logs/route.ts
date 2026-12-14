@@ -1,7 +1,11 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 
 export async function GET(req: NextRequest) {
@@ -14,7 +18,9 @@ export async function GET(req: NextRequest) {
     const logs = await prisma.auditLog.findMany({
       where: {
         branchId: user.branchId,
-        ...(action ? { action: { contains: action, mode: "insensitive" } } : {}),
+        ...(action
+          ? { action: { contains: action, mode: "insensitive" } }
+          : {}),
       },
       include: { actor: { select: { id: true, name: true, email: true } } },
       orderBy: { createdAt: "desc" },

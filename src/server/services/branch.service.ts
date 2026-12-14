@@ -33,11 +33,17 @@ export async function createBranch(
   const code = input.code.trim().toUpperCase();
   const existing = await prisma.branch.findUnique({ where: { code } });
   if (existing) {
-    throw new AppError(409, "DUPLICATE_BRANCH_CODE", `Branch code ${code} already exists`);
+    throw new AppError(
+      409,
+      "DUPLICATE_BRANCH_CODE",
+      `Branch code ${code} already exists`
+    );
   }
 
   return prisma.$transaction(async (tx) => {
-    const parentSetting = await tx.setting.findUnique({ where: { branchId: actor.branchId } });
+    const parentSetting = await tx.setting.findUnique({
+      where: { branchId: actor.branchId },
+    });
     const branch = await tx.branch.create({
       data: {
         code,
@@ -54,13 +60,15 @@ export async function createBranch(
       data: {
         branchId: branch.id,
         shopName: input.name.trim(),
-        shopTagline: parentSetting?.shopTagline ?? "Retail & Wholesale Mobile Accessories",
+        shopTagline:
+          parentSetting?.shopTagline ?? "Retail & Wholesale Mobile Accessories",
         shopPhone: input.phone.trim(),
         shopAddress: input.address.trim(),
         shopGstin: input.gstin?.trim() || parentSetting?.shopGstin || null,
         stateCode: input.stateCode || "09",
         invoicePrefix: code.slice(0, 5),
-        invoiceFooter: parentSetting?.invoiceFooter ?? "Thank you for your business!",
+        invoiceFooter:
+          parentSetting?.invoiceFooter ?? "Thank you for your business!",
         upiVpa: parentSetting?.upiVpa ?? "khusimobile@upi",
         upiPayeeName: parentSetting?.upiPayeeName ?? input.name.trim(),
         allowNegativeStock: false,
@@ -128,19 +136,33 @@ export async function transferStockBetweenBranches(
   ipAddress?: string | null
 ) {
   if (input.fromBranchId === input.toBranchId) {
-    throw new AppError(400, "SAME_BRANCH", "Source and destination branch must be different");
+    throw new AppError(
+      400,
+      "SAME_BRANCH",
+      "Source and destination branch must be different"
+    );
   }
   if (!input.items.length) {
-    throw new AppError(400, "EMPTY_TRANSFER", "At least one item is required for transfer");
+    throw new AppError(
+      400,
+      "EMPTY_TRANSFER",
+      "At least one item is required for transfer"
+    );
   }
 
   return prisma.$transaction(async (tx) => {
     const [fromBranch, toBranch] = await Promise.all([
-      tx.branch.findFirst({ where: { id: input.fromBranchId, isActive: true } }),
+      tx.branch.findFirst({
+        where: { id: input.fromBranchId, isActive: true },
+      }),
       tx.branch.findFirst({ where: { id: input.toBranchId, isActive: true } }),
     ]);
     if (!fromBranch || !toBranch) {
-      throw new AppError(404, "BRANCH_NOT_FOUND", "Source or destination branch not found");
+      throw new AppError(
+        404,
+        "BRANCH_NOT_FOUND",
+        "Source or destination branch not found"
+      );
     }
 
     const transferNumber = `TRF-${fromBranch.code}-${toBranch.code}-${Date.now().toString().slice(-6)}`;
@@ -154,11 +176,17 @@ export async function transferStockBetweenBranches(
       },
     });
 
-    const sortedItems = [...input.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const sortedItems = [...input.items].sort((a, b) =>
+      a.variantId.localeCompare(b.variantId)
+    );
 
     for (const line of sortedItems) {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
-        throw new AppError(400, "INVALID_QTY", "Transfer quantity must be a positive integer");
+        throw new AppError(
+          400,
+          "INVALID_QTY",
+          "Transfer quantity must be a positive integer"
+        );
       }
 
       const sourceVar = await tx.itemVariant.findFirst({
@@ -166,7 +194,11 @@ export async function transferStockBetweenBranches(
         include: { item: true },
       });
       if (!sourceVar) {
-        throw new AppError(404, "VARIANT_NOT_FOUND", "Source variant not found in source branch");
+        throw new AppError(
+          404,
+          "VARIANT_NOT_FOUND",
+          "Source variant not found in source branch"
+        );
       }
 
       // Deduct from source branch with FOR UPDATE & non-negative guard
@@ -310,7 +342,11 @@ export async function getConsolidatedBranchAnalytics(
   range: { from: Date; to: Date }
 ) {
   if (!hasPermission(actor, PERMISSIONS.VIEW_REPORTS)) {
-    throw new AppError(403, "FORBIDDEN", "Not authorized to view consolidated branch reports");
+    throw new AppError(
+      403,
+      "FORBIDDEN",
+      "Not authorized to view consolidated branch reports"
+    );
   }
   const canViewProfit = hasPermission(actor, PERMISSIONS.VIEW_PROFIT);
   const canViewCost = hasPermission(actor, PERMISSIONS.VIEW_PURCHASE_COST);
@@ -322,15 +358,25 @@ export async function getConsolidatedBranchAnalytics(
 
   const [sales, purchases, payments, customers, variants] = await Promise.all([
     prisma.sale.findMany({
-      where: { status: { not: "VOID" }, createdAt: { gte: range.from, lte: range.to } },
-      include: { items: { select: { taxablePaise: true, unitCostPaise: true, quantity: true } } },
+      where: {
+        status: { not: "VOID" },
+        createdAt: { gte: range.from, lte: range.to },
+      },
+      include: {
+        items: {
+          select: { taxablePaise: true, unitCostPaise: true, quantity: true },
+        },
+      },
     }),
     prisma.purchase.findMany({
       where: { purchaseDate: { gte: range.from, lte: range.to } },
       select: { branchId: true, grandTotalPaise: true },
     }),
     prisma.payment.findMany({
-      where: { status: "VERIFIED", createdAt: { gte: range.from, lte: range.to } },
+      where: {
+        status: "VERIFIED",
+        createdAt: { gte: range.from, lte: range.to },
+      },
       select: { branchId: true, amountPaise: true },
     }),
     prisma.customer.findMany({
@@ -373,7 +419,8 @@ export async function getConsolidatedBranchAnalytics(
       for (const li of s.items) {
         saleCost += li.unitCostPaise * BigInt(li.quantity);
       }
-      row.grossProfitPaise = (row.grossProfitPaise ?? 0n) + (s.taxablePaise - saleCost);
+      row.grossProfitPaise =
+        (row.grossProfitPaise ?? 0n) + (s.taxablePaise - saleCost);
     }
   }
 
@@ -399,7 +446,8 @@ export async function getConsolidatedBranchAnalytics(
     row.totalStockUnits += v.stockQty;
     if (canViewCost) {
       row.stockValuePaise =
-        (row.stockValuePaise ?? 0n) + BigInt(Math.max(0, v.stockQty)) * v.purchasePricePaise;
+        (row.stockValuePaise ?? 0n) +
+        BigInt(Math.max(0, v.stockQty)) * v.purchasePricePaise;
     }
   }
 
@@ -410,15 +458,31 @@ export async function getConsolidatedBranchAnalytics(
     revenuePaise: branchRows.reduce((a, r) => a + r.revenuePaise, 0n),
     gstPaise: branchRows.reduce((a, r) => a + r.gstPaise, 0n),
     purchasePaise: branchRows.reduce((a, r) => a + r.purchasePaise, 0n),
-    verifiedPaymentsPaise: branchRows.reduce((a, r) => a + r.verifiedPaymentsPaise, 0n),
-    outstandingDuesPaise: branchRows.reduce((a, r) => a + r.outstandingDuesPaise, 0n),
+    verifiedPaymentsPaise: branchRows.reduce(
+      (a, r) => a + r.verifiedPaymentsPaise,
+      0n
+    ),
+    outstandingDuesPaise: branchRows.reduce(
+      (a, r) => a + r.outstandingDuesPaise,
+      0n
+    ),
     activeSkuCount: branchRows.reduce((a, r) => a + r.activeSkuCount, 0),
     totalStockUnits: branchRows.reduce((a, r) => a + r.totalStockUnits, 0),
     ...(canViewCost
-      ? { stockValuePaise: branchRows.reduce((a, r) => a + (r.stockValuePaise ?? 0n), 0n) }
+      ? {
+          stockValuePaise: branchRows.reduce(
+            (a, r) => a + (r.stockValuePaise ?? 0n),
+            0n
+          ),
+        }
       : {}),
     ...(canViewProfit
-      ? { grossProfitPaise: branchRows.reduce((a, r) => a + (r.grossProfitPaise ?? 0n), 0n) }
+      ? {
+          grossProfitPaise: branchRows.reduce(
+            (a, r) => a + (r.grossProfitPaise ?? 0n),
+            0n
+          ),
+        }
       : {}),
   };
 

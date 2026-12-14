@@ -90,7 +90,9 @@ export default function CustomerPortalPage() {
     }
     setAmountRupees("");
     setUtrReference("");
-    setMsg("Payment reference submitted (Pending Verification). Shop staff will verify and update your Khata.");
+    setMsg(
+      "Payment reference submitted (Pending Verification). Shop staff will verify and update your Khata."
+    );
     loadPortal();
   };
 
@@ -100,7 +102,11 @@ export default function CustomerPortalPage() {
   };
 
   if (!data) {
-    return <div className="p-8 text-center text-sm text-slate-500">Loading your Khata portal...</div>;
+    return (
+      <div className="p-8 text-center text-sm text-slate-500">
+        Loading your Khata portal...
+      </div>
+    );
   }
 
   return (
@@ -112,8 +118,12 @@ export default function CustomerPortalPage() {
               <Smartphone className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-sm font-bold">{data.shopPaymentInfo.shopName || "Khusi Shop"}</h1>
-              <p className="text-xs text-slate-500">Customer Portal — {data.customer.name}</p>
+              <h1 className="text-sm font-bold">
+                {data.shopPaymentInfo.shopName || "Khusi Shop"}
+              </h1>
+              <p className="text-xs text-slate-500">
+                Customer Portal — {data.customer.name}
+              </p>
             </div>
           </div>
           <button
@@ -129,7 +139,9 @@ export default function CustomerPortalPage() {
       <main className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
         <div className="flex flex-col justify-between gap-4 rounded-2xl border bg-white p-5 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900">
           <div>
-            <span className="text-xs font-semibold uppercase text-slate-500">Outstanding Udhaar Balance</span>
+            <span className="text-xs font-semibold uppercase text-slate-500">
+              Outstanding Udhaar Balance
+            </span>
             <p className="tabular-nums mt-1 text-3xl font-bold text-amber-700">
               {inr(data.customer.currentBalancePaise)}
             </p>
@@ -160,7 +172,9 @@ export default function CustomerPortalPage() {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
           {/* Pay via UPI QR & Submit UTR */}
           <div className="space-y-4 rounded-xl border bg-white p-5 md:col-span-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-base font-bold">Pay via UPI & Submit Reference</h2>
+            <h2 className="text-base font-bold">
+              Pay via UPI & Submit Reference
+            </h2>
             {data.shopPaymentInfo.upiDeepLink && (
               <div className="flex flex-col items-center">
                 <UpiQrCode
@@ -210,13 +224,20 @@ export default function CustomerPortalPage() {
               <h2 className="mb-3 text-base font-bold">Your Invoices</h2>
               <div className="divide-y text-xs">
                 {data.sales.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between py-2">
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between py-2"
+                  >
                     <div>
                       <p className="font-bold">{s.invoiceNumber}</p>
-                      <p className="text-slate-500">{formatDateTime(s.createdAt)} • {s.status}</p>
+                      <p className="text-slate-500">
+                        {formatDateTime(s.createdAt)} • {s.status}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="tabular-nums font-bold">{inr(s.grandTotalPaise)}</p>
+                      <p className="tabular-nums font-bold">
+                        {inr(s.grandTotalPaise)}
+                      </p>
                       <a
                         href={`/api/sales/${s.id}/pdf`}
                         target="_blank"
@@ -232,17 +253,30 @@ export default function CustomerPortalPage() {
             </div>
 
             <div className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-3 text-base font-bold">Your Submitted Payments</h2>
+              <h2 className="mb-3 text-base font-bold">
+                Your Submitted Payments
+              </h2>
               <div className="divide-y text-xs">
                 {data.payments.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between py-2">
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between py-2"
+                  >
                     <div>
-                      <p className="font-semibold">UTR: {p.utrReference || "-"}</p>
-                      <p className="text-slate-500">{formatDateTime(p.createdAt)}</p>
+                      <p className="font-semibold">
+                        UTR: {p.utrReference || "-"}
+                      </p>
+                      <p className="text-slate-500">
+                        {formatDateTime(p.createdAt)}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="tabular-nums font-bold">{inr(p.amountPaise)}</p>
-                      <span className="text-[11px] font-bold text-amber-700">{p.status}</span>
+                      <p className="tabular-nums font-bold">
+                        {inr(p.amountPaise)}
+                      </p>
+                      <span className="text-[11px] font-bold text-amber-700">
+                        {p.status}
+                      </span>
                     </div>
                   </div>
                 ))}

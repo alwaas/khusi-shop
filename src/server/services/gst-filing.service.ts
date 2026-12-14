@@ -84,7 +84,13 @@ export function buildGstr1Json(params: {
       inv_typ: "R";
       itms: Array<{
         num: number;
-        itm_det: { rt: number; txval: number; camt: number; samt: number; iamt: number };
+        itm_det: {
+          rt: number;
+          txval: number;
+          camt: number;
+          samt: number;
+          iamt: number;
+        };
       }>;
     }>
   >();
@@ -124,7 +130,12 @@ export function buildGstr1Json(params: {
     // Group sale line items by GST rate for B2B itm_det
     const rateMap = new Map<
       number,
-      { txvalPaise: bigint; camtPaise: bigint; samtPaise: bigint; iamtPaise: bigint }
+      {
+        txvalPaise: bigint;
+        camtPaise: bigint;
+        samtPaise: bigint;
+        iamtPaise: bigint;
+      }
     >();
 
     for (const item of sale.items) {
@@ -242,7 +253,10 @@ export function buildGstr1Json(params: {
 /**
  * Builds NIC/IRP Statutory e-Invoice JSON schema v1.1 for a Sale record.
  */
-export function buildNicEinvoiceJson(seller: SellerProfileInput, sale: GstSaleInput) {
+export function buildNicEinvoiceJson(
+  seller: SellerProfileInput,
+  sale: GstSaleInput
+) {
   const buyerGstin = sale.customerGstin?.trim().toUpperCase() || "URP";
   const supTyp = buyerGstin === "URP" ? "B2C" : "B2B";
 
@@ -321,7 +335,9 @@ export function getEinvoiceAdapterStatus() {
  * Submits e-Invoice v1.1 payload to NIC/GSP API only when explicitly configured via env vars.
  * Never fabricates IRNs when disabled.
  */
-export async function submitToNicIrp(payload: ReturnType<typeof buildNicEinvoiceJson>): Promise<{
+export async function submitToNicIrp(
+  payload: ReturnType<typeof buildNicEinvoiceJson>
+): Promise<{
   irn: string;
   ackNo: string;
   ackDate: Date;
@@ -329,7 +345,8 @@ export async function submitToNicIrp(payload: ReturnType<typeof buildNicEinvoice
 }> {
   const clientId = process.env.NIC_EINVOICE_CLIENT_ID;
   const clientSecret = process.env.NIC_EINVOICE_CLIENT_SECRET;
-  const baseUrl = process.env.NIC_EINVOICE_API_URL || "https://einv-apisandbox.nic.in";
+  const baseUrl =
+    process.env.NIC_EINVOICE_API_URL || "https://einv-apisandbox.nic.in";
 
   if (!clientId || !clientSecret) {
     throw new Error(
@@ -337,15 +354,18 @@ export async function submitToNicIrp(payload: ReturnType<typeof buildNicEinvoice
     );
   }
 
-  const res = await fetch(`${baseUrl.replace(/\/$/, "")}/eicore/v1.03/Invoice`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      client_id: clientId,
-      client_secret: clientSecret,
-    },
-    body: JSON.stringify(payload),
-  });
+  const res = await fetch(
+    `${baseUrl.replace(/\/$/, "")}/eicore/v1.03/Invoice`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        client_id: clientId,
+        client_secret: clientSecret,
+      },
+      body: JSON.stringify(payload),
+    }
+  );
 
   if (!res.ok) {
     throw new Error(`NIC IRP API failed (${res.status})`);
@@ -379,7 +399,8 @@ export function buildEwayBillJson(params: {
   distanceKm?: number;
 }) {
   const fromState = Number.parseInt(params.seller.stateCode || "09", 10) || 9;
-  const toState = Number.parseInt(params.sale.customerStateCode || "09", 10) || 9;
+  const toState =
+    Number.parseInt(params.sale.customerStateCode || "09", 10) || 9;
 
   return {
     version: "1.0.0823",

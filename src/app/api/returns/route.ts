@@ -1,9 +1,17 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { ReturnDisposition, ReturnSettlement, ReturnType } from "@prisma/client";
+import {
+  ReturnDisposition,
+  ReturnSettlement,
+  ReturnType,
+} from "@prisma/client";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { processReturn } from "@/server/services/return.service";
 

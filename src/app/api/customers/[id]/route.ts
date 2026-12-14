@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
 import { rupeesToPaise } from "@/lib/money";
 
@@ -25,7 +29,11 @@ export async function GET(
     const user = await requireSessionUser();
     const { id } = await context.params;
     if (user.roleCode === "CUSTOMER" && user.customerId !== id) {
-      throw new AppError(403, "FORBIDDEN", "Cannot view another customer's profile");
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Cannot view another customer's profile"
+      );
     }
 
     const customer = await prisma.customer.findFirst({
@@ -64,15 +72,23 @@ export async function PATCH(
       where: { id },
       data: {
         ...(body.name !== undefined ? { name: body.name.trim() } : {}),
-        ...(body.whatsappPhone !== undefined ? { whatsappPhone: body.whatsappPhone } : {}),
+        ...(body.whatsappPhone !== undefined
+          ? { whatsappPhone: body.whatsappPhone }
+          : {}),
         ...(body.gstin !== undefined ? { gstin: body.gstin } : {}),
         ...(body.address !== undefined ? { address: body.address } : {}),
-        ...(body.pricingTier !== undefined ? { pricingTier: body.pricingTier } : {}),
+        ...(body.pricingTier !== undefined
+          ? { pricingTier: body.pricingTier }
+          : {}),
         ...(body.creditLimitRupees !== undefined
           ? { creditLimitPaise: rupeesToPaise(body.creditLimitRupees) }
           : {}),
-        ...(body.lateFeeExempt !== undefined ? { lateFeeExempt: body.lateFeeExempt } : {}),
-        ...(body.notifyOptIn !== undefined ? { notifyOptIn: body.notifyOptIn } : {}),
+        ...(body.lateFeeExempt !== undefined
+          ? { lateFeeExempt: body.lateFeeExempt }
+          : {}),
+        ...(body.notifyOptIn !== undefined
+          ? { notifyOptIn: body.notifyOptIn }
+          : {}),
       },
     });
 

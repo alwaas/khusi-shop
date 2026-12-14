@@ -16,7 +16,11 @@ export async function GET(
 
     if (user.roleCode === "CUSTOMER") {
       if (user.customerId !== id) {
-        throw new AppError(403, "FORBIDDEN", "Cannot view another customer's ledger");
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "Cannot view another customer's ledger"
+        );
       }
     } else {
       requirePermission(user, PERMISSIONS.VIEW_LEDGER);

@@ -82,7 +82,8 @@ export default function CustomersPage() {
               Customers & Udhaar Khata
             </h1>
             <p className="text-xs text-slate-500">
-              Manage retail/wholesale buyers, credit limits & outstanding balances
+              Manage retail/wholesale buyers, credit limits & outstanding
+              balances
             </p>
           </div>
           <button
@@ -112,7 +113,11 @@ export default function CustomersPage() {
             />
           </div>
           <label className="inline-flex min-h-[42px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900">
-            <input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={onlyDue}
+              onChange={(e) => setOnlyDue(e.target.checked)}
+            />
             Only Udhaar Due (&gt; ₹0)
           </label>
         </div>
@@ -126,7 +131,9 @@ export default function CustomersPage() {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">{c.name}</h2>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      {c.name}
+                    </h2>
                     <p className="text-xs text-slate-500">{c.phone}</p>
                   </div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -135,7 +142,9 @@ export default function CustomersPage() {
                 </div>
 
                 <div className="mt-4 flex items-baseline justify-between rounded-lg bg-slate-50 p-3 dark:bg-slate-800/70">
-                  <span className="text-xs font-medium text-slate-500">Udhaar Balance</span>
+                  <span className="text-xs font-medium text-slate-500">
+                    Udhaar Balance
+                  </span>
                   <span
                     className={`tabular-nums text-lg font-bold ${
                       c.currentBalancePaise > 0
@@ -150,7 +159,8 @@ export default function CustomersPage() {
 
               <div className="mt-3 flex items-center justify-between text-xs">
                 <span className="text-slate-400">
-                  Limit: {c.creditLimitPaise > 0 ? inr(c.creditLimitPaise) : "No Cap"}
+                  Limit:{" "}
+                  {c.creditLimitPaise > 0 ? inr(c.creditLimitPaise) : "No Cap"}
                 </span>
                 <Link
                   href={`/customers/${c.id}`}
@@ -191,7 +201,9 @@ export default function CustomersPage() {
               />
               <select
                 value={form.pricingTier}
-                onChange={(e) => setForm({ ...form, pricingTier: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, pricingTier: e.target.value })
+                }
                 className="min-h-[40px] w-full rounded-lg border px-3 text-sm dark:bg-slate-800"
               >
                 <option value="RETAIL">Retail Tier</option>
@@ -203,14 +215,18 @@ export default function CustomersPage() {
                   type="number"
                   placeholder="Credit Limit ₹"
                   value={form.creditLimitRupees}
-                  onChange={(e) => setForm({ ...form, creditLimitRupees: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, creditLimitRupees: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
                 <input
                   type="number"
                   placeholder="Opening Balance ₹"
                   value={form.openingBalanceRupees}
-                  onChange={(e) => setForm({ ...form, openingBalanceRupees: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, openingBalanceRupees: e.target.value })
+                  }
                   className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
                 />
               </div>

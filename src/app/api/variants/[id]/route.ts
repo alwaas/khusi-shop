@@ -51,9 +51,13 @@ export async function PATCH(
     const updated = await prisma.itemVariant.update({
       where: { id },
       data: {
-        ...(body.variantName !== undefined ? { variantName: body.variantName.trim() } : {}),
+        ...(body.variantName !== undefined
+          ? { variantName: body.variantName.trim() }
+          : {}),
         ...(body.colour !== undefined ? { colour: body.colour.trim() } : {}),
-        ...(body.qualityGrade !== undefined ? { qualityGrade: body.qualityGrade.trim() } : {}),
+        ...(body.qualityGrade !== undefined
+          ? { qualityGrade: body.qualityGrade.trim() }
+          : {}),
         ...(body.barcode !== undefined
           ? { barcode: body.barcode ? body.barcode.trim().toUpperCase() : null }
           : {}),
@@ -66,11 +70,21 @@ export async function PATCH(
         ...(body.wholesalePrice !== undefined
           ? { wholesalePricePaise: rupeesToPaise(body.wholesalePrice) }
           : {}),
-        ...(body.bulkPrice !== undefined ? { bulkPricePaise: rupeesToPaise(body.bulkPrice) } : {}),
-        ...(body.bulkMinQty !== undefined ? { bulkMinQty: body.bulkMinQty } : {}),
-        ...(body.supplierId !== undefined ? { supplierId: body.supplierId } : {}),
-        ...(body.rackLocation !== undefined ? { rackLocation: body.rackLocation } : {}),
-        ...(body.reorderLevel !== undefined ? { reorderLevel: body.reorderLevel } : {}),
+        ...(body.bulkPrice !== undefined
+          ? { bulkPricePaise: rupeesToPaise(body.bulkPrice) }
+          : {}),
+        ...(body.bulkMinQty !== undefined
+          ? { bulkMinQty: body.bulkMinQty }
+          : {}),
+        ...(body.supplierId !== undefined
+          ? { supplierId: body.supplierId }
+          : {}),
+        ...(body.rackLocation !== undefined
+          ? { rackLocation: body.rackLocation }
+          : {}),
+        ...(body.reorderLevel !== undefined
+          ? { reorderLevel: body.reorderLevel }
+          : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
       },
       include: {

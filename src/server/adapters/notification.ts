@@ -1,4 +1,7 @@
-import type { NotificationChannel, NotificationEventType } from "@prisma/client";
+import type {
+  NotificationChannel,
+  NotificationEventType,
+} from "@prisma/client";
 
 export interface NotificationDispatchInput {
   branchId: string;
@@ -27,7 +30,10 @@ export interface NotificationProvider {
 /**
  * Generates a free WhatsApp click-to-chat URL (wa.me) with prefilled message.
  */
-export function buildWhatsAppClickToChatUrl(phone: string, message: string): string {
+export function buildWhatsAppClickToChatUrl(
+  phone: string,
+  message: string
+): string {
   const digits = phone.replace(/\D/g, "");
   const normalized = digits.length === 10 ? `91${digits}` : digits;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
@@ -37,9 +43,15 @@ export class WhatsAppLinkProvider implements NotificationProvider {
   public readonly channel: NotificationChannel = "WHATSAPP_LINK";
   public readonly enabled = true;
 
-  async send(input: NotificationDispatchInput): Promise<NotificationDispatchResult> {
+  async send(
+    input: NotificationDispatchInput
+  ): Promise<NotificationDispatchResult> {
     if (!input.phone) {
-      return { channel: this.channel, delivered: false, reason: "Missing customer phone" };
+      return {
+        channel: this.channel,
+        delivered: false,
+        reason: "Missing customer phone",
+      };
     }
     const externalUrl = buildWhatsAppClickToChatUrl(input.phone, input.message);
     return { channel: this.channel, delivered: true, externalUrl };
@@ -50,10 +62,14 @@ export class WhatsAppCloudStubProvider implements NotificationProvider {
   public readonly channel: NotificationChannel = "WHATSAPP_CLOUD_API";
 
   get enabled(): boolean {
-    return Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_ACCESS_TOKEN);
+    return Boolean(
+      process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_ACCESS_TOKEN
+    );
   }
 
-  async send(input: NotificationDispatchInput): Promise<NotificationDispatchResult> {
+  async send(
+    input: NotificationDispatchInput
+  ): Promise<NotificationDispatchResult> {
     if (!this.enabled) {
       return {
         channel: this.channel,
@@ -63,7 +79,11 @@ export class WhatsAppCloudStubProvider implements NotificationProvider {
       };
     }
     if (!input.phone) {
-      return { channel: this.channel, delivered: false, reason: "Missing customer phone" };
+      return {
+        channel: this.channel,
+        delivered: false,
+        reason: "Missing customer phone",
+      };
     }
 
     const digits = input.phone.replace(/\D/g, "");
@@ -71,19 +91,22 @@ export class WhatsAppCloudStubProvider implements NotificationProvider {
     const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID!;
     const token = process.env.WHATSAPP_ACCESS_TOKEN!;
 
-    const res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to,
-        type: "text",
-        text: { body: input.message },
-      }),
-    });
+    const res = await fetch(
+      `https://graph.facebook.com/v20.0/${phoneId}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to,
+          type: "text",
+          text: { body: input.message },
+        }),
+      }
+    );
 
     if (!res.ok) {
       return {
@@ -109,7 +132,9 @@ export class SmsStubProvider implements NotificationProvider {
     return Boolean(process.env.SMS_API_URL && process.env.SMS_API_KEY);
   }
 
-  async send(input: NotificationDispatchInput): Promise<NotificationDispatchResult> {
+  async send(
+    input: NotificationDispatchInput
+  ): Promise<NotificationDispatchResult> {
     if (!this.enabled) {
       return {
         channel: this.channel,
@@ -119,7 +144,11 @@ export class SmsStubProvider implements NotificationProvider {
       };
     }
     if (!input.phone) {
-      return { channel: this.channel, delivered: false, reason: "Missing customer phone" };
+      return {
+        channel: this.channel,
+        delivered: false,
+        reason: "Missing customer phone",
+      };
     }
 
     const res = await fetch(process.env.SMS_API_URL!, {
@@ -153,8 +182,16 @@ export function getNotificationAdapterStatuses() {
   const sms = new SmsStubProvider();
   return [
     { id: "IN_APP", name: "In-App Notification Center", enabled: true },
-    { id: waLink.channel, name: "WhatsApp Click-to-Chat (wa.me)", enabled: waLink.enabled },
-    { id: waCloud.channel, name: "WhatsApp Business Cloud API", enabled: waCloud.enabled },
+    {
+      id: waLink.channel,
+      name: "WhatsApp Click-to-Chat (wa.me)",
+      enabled: waLink.enabled,
+    },
+    {
+      id: waCloud.channel,
+      name: "WhatsApp Business Cloud API",
+      enabled: waCloud.enabled,
+    },
     { id: sms.channel, name: "SMS Gateway Provider", enabled: sms.enabled },
   ];
 }

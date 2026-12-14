@@ -1,13 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, Play, ShieldCheck, UserPlus, Building2, ArrowLeftRight, Plug } from "lucide-react";
+import {
+  Download,
+  Play,
+  ShieldCheck,
+  UserPlus,
+  Building2,
+  ArrowLeftRight,
+  Plug,
+} from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
 import { formatDateTime } from "@/lib/format";
 
 export default function AdminPage() {
   const [tab, setTab] = useState<
-    "settings" | "latefee" | "users" | "branches" | "adapters" | "audit" | "backup"
+    | "settings"
+    | "latefee"
+    | "users"
+    | "branches"
+    | "adapters"
+    | "audit"
+    | "backup"
   >("settings");
   const [settings, setSettings] = useState({
     shopName: "",
@@ -37,10 +51,23 @@ export default function AdminPage() {
     calculationMode: "SIMPLE",
   });
   const [users, setUsers] = useState<
-    Array<{ id: string; name: string; email: string; isActive: boolean; role: { code: string } }>
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      isActive: boolean;
+      role: { code: string };
+    }>
   >([]);
   const [auditLogs, setAuditLogs] = useState<
-    Array<{ id: string; action: string; entityType: string; entityId: string; createdAt: string; actor: { name: string } | null }>
+    Array<{
+      id: string;
+      action: string;
+      entityType: string;
+      entityId: string;
+      createdAt: string;
+      actor: { name: string } | null;
+    }>
   >([]);
   const [newUser, setNewUser] = useState({
     name: "",
@@ -49,7 +76,14 @@ export default function AdminPage() {
     roleCode: "STAFF",
   });
   const [branches, setBranches] = useState<
-    Array<{ id: string; code: string; name: string; address: string; phone: string; isDefault: boolean }>
+    Array<{
+      id: string;
+      code: string;
+      name: string;
+      address: string;
+      phone: string;
+      isDefault: boolean;
+    }>
   >([]);
   const [activeBranchId, setActiveBranchId] = useState("");
   const [transfers, setTransfers] = useState<
@@ -62,7 +96,9 @@ export default function AdminPage() {
       items: Array<{ sku: string; quantity: number }>;
     }>
   >([]);
-  const [variants, setVariants] = useState<Array<{ id: string; sku: string; stockQty: number; item: { name: string } }>>([]);
+  const [variants, setVariants] = useState<
+    Array<{ id: string; sku: string; stockQty: number; item: { name: string } }>
+  >([]);
   const [newBranch, setNewBranch] = useState({
     code: "",
     name: "",
@@ -85,16 +121,18 @@ export default function AdminPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [sRes, lRes, uRes, aRes, bRes, tRes, vRes, adRes] = await Promise.all([
-      fetch("/api/admin/settings"),
-      fetch("/api/late-fees/rules"),
-      fetch("/api/admin/users"),
-      fetch("/api/admin/audit-logs"),
-      fetch("/api/branches"),
-      fetch("/api/branches/transfers"),
-      fetch("/api/variants?pageSize=100"),
-      fetch("/api/admin/adapters"),
-    ]);
+    const [sRes, lRes, uRes, aRes, bRes, tRes, vRes, adRes] = await Promise.all(
+      [
+        fetch("/api/admin/settings"),
+        fetch("/api/late-fees/rules"),
+        fetch("/api/admin/users"),
+        fetch("/api/admin/audit-logs"),
+        fetch("/api/branches"),
+        fetch("/api/branches/transfers"),
+        fetch("/api/variants?pageSize=100"),
+        fetch("/api/admin/adapters"),
+      ]
+    );
     if (sRes.ok) {
       const sj = await sRes.json();
       if (sj.settings) setSettings((prev) => ({ ...prev, ...sj.settings }));
@@ -129,8 +167,10 @@ export default function AdminPage() {
       if (bj.branches?.[0]?.id) {
         setTransferForm((prev) => ({
           ...prev,
-          fromBranchId: prev.fromBranchId || bj.activeBranchId || bj.branches[0].id,
-          toBranchId: prev.toBranchId || bj.branches[1]?.id || bj.branches[0].id,
+          fromBranchId:
+            prev.fromBranchId || bj.activeBranchId || bj.branches[0].id,
+          toBranchId:
+            prev.toBranchId || bj.branches[1]?.id || bj.branches[0].id,
         }));
       }
     }
@@ -142,7 +182,10 @@ export default function AdminPage() {
       const vj = await vRes.json();
       setVariants(vj.data || []);
       if (vj.data?.[0]?.id) {
-        setTransferForm((prev) => ({ ...prev, variantId: prev.variantId || vj.data[0].id }));
+        setTransferForm((prev) => ({
+          ...prev,
+          variantId: prev.variantId || vj.data[0].id,
+        }));
       }
     }
     if (adRes.ok) {
@@ -160,10 +203,17 @@ export default function AdminPage() {
     const res = await fetch("/api/admin/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...settings, defaultDueDays: Number(settings.defaultDueDays) }),
+      body: JSON.stringify({
+        ...settings,
+        defaultDueDays: Number(settings.defaultDueDays),
+      }),
     });
     const json = await res.json();
-    setMsg(res.ok ? "Shop & UPI settings saved!" : json?.error?.message || "Failed to save");
+    setMsg(
+      res.ok
+        ? "Shop & UPI settings saved!"
+        : json?.error?.message || "Failed to save"
+    );
   };
 
   const saveLateRule = async (e: React.FormEvent) => {
@@ -179,7 +229,9 @@ export default function AdminPage() {
         maxCapPercentBps: Number(lateRule.maxCapPercentBps),
       }),
     });
-    setMsg(res.ok ? "Late-fee policy updated!" : "Failed to update late-fee policy");
+    setMsg(
+      res.ok ? "Late-fee policy updated!" : "Failed to update late-fee policy"
+    );
   };
 
   const triggerLateFeeRun = async () => {
@@ -260,7 +312,12 @@ export default function AdminPage() {
         fromBranchId: transferForm.fromBranchId,
         toBranchId: transferForm.toBranchId,
         notes: transferForm.notes,
-        items: [{ variantId: transferForm.variantId, quantity: Number(transferForm.quantity) }],
+        items: [
+          {
+            variantId: transferForm.variantId,
+            quantity: Number(transferForm.quantity),
+          },
+        ],
       }),
     });
     const json = await res.json();
@@ -281,7 +338,8 @@ export default function AdminPage() {
             Administration, Security & Backups
           </h1>
           <p className="text-xs text-slate-500">
-            Configure shop profile, UPI QR settings, conservative late-fee rules, RBAC users & audit logs
+            Configure shop profile, UPI QR settings, conservative late-fee
+            rules, RBAC users & audit logs
           </p>
         </div>
 
@@ -306,7 +364,9 @@ export default function AdminPage() {
               type="button"
               onClick={() => setTab(t.id as typeof tab)}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
-                tab === t.id ? "bg-blue-700 text-white" : "bg-white dark:bg-slate-900"
+                tab === t.id
+                  ? "bg-blue-700 text-white"
+                  : "bg-white dark:bg-slate-900"
               }`}
             >
               {t.label}
@@ -315,51 +375,68 @@ export default function AdminPage() {
         </div>
 
         {tab === "settings" && (
-          <form onSubmit={saveSettings} className="grid grid-cols-1 gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+          <form
+            onSubmit={saveSettings}
+            className="grid grid-cols-1 gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900"
+          >
             <input
               required
               value={settings.shopName}
-              onChange={(e) => setSettings({ ...settings, shopName: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, shopName: e.target.value })
+              }
               placeholder="Shop Name"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
             <input
               required
               value={settings.shopPhone}
-              onChange={(e) => setSettings({ ...settings, shopPhone: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, shopPhone: e.target.value })
+              }
               placeholder="Shop Phone"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
             <input
               required
               value={settings.shopAddress}
-              onChange={(e) => setSettings({ ...settings, shopAddress: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, shopAddress: e.target.value })
+              }
               placeholder="Shop Address"
               className="min-h-[40px] rounded-lg border px-3 text-sm sm:col-span-2 dark:bg-slate-800"
             />
             <input
               value={settings.shopGstin || ""}
-              onChange={(e) => setSettings({ ...settings, shopGstin: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, shopGstin: e.target.value })
+              }
               placeholder="GSTIN"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
             <input
               required
               value={settings.upiVpa}
-              onChange={(e) => setSettings({ ...settings, upiVpa: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, upiVpa: e.target.value })
+              }
               placeholder="Shop UPI ID (VPA)"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
             <input
               required
               value={settings.upiPayeeName}
-              onChange={(e) => setSettings({ ...settings, upiPayeeName: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, upiPayeeName: e.target.value })
+              }
               placeholder="UPI Payee Name"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
             <input
               value={settings.bankDetails || ""}
-              onChange={(e) => setSettings({ ...settings, bankDetails: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, bankDetails: e.target.value })
+              }
               placeholder="Bank A/C & IFSC"
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             />
@@ -367,19 +444,29 @@ export default function AdminPage() {
               <input
                 type="checkbox"
                 checked={settings.allowNegativeStock}
-                onChange={(e) => setSettings({ ...settings, allowNegativeStock: e.target.checked })}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    allowNegativeStock: e.target.checked,
+                  })
+                }
               />
               Allow Negative Stock (Not Recommended)
             </label>
             <select
               value={settings.creditLimitMode}
-              onChange={(e) => setSettings({ ...settings, creditLimitMode: e.target.value })}
+              onChange={(e) =>
+                setSettings({ ...settings, creditLimitMode: e.target.value })
+              }
               className="min-h-[40px] rounded-lg border px-3 text-sm dark:bg-slate-800"
             >
               <option value="WARN">Credit Limit: Warn Only</option>
               <option value="BLOCK">Credit Limit: Block Bill</option>
             </select>
-            <button type="submit" className="min-h-[42px] rounded-lg bg-blue-700 font-semibold text-white sm:col-span-2">
+            <button
+              type="submit"
+              className="min-h-[42px] rounded-lg bg-blue-700 font-semibold text-white sm:col-span-2"
+            >
               Save Shop Settings
             </button>
           </form>
@@ -388,7 +475,9 @@ export default function AdminPage() {
         {tab === "latefee" && (
           <div className="space-y-4 rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">Conservative Late-Fee Policy</h2>
+              <h2 className="text-base font-bold">
+                Conservative Late-Fee Policy
+              </h2>
               <button
                 type="button"
                 onClick={triggerLateFeeRun}
@@ -397,20 +486,29 @@ export default function AdminPage() {
                 <Play className="h-3.5 w-3.5" /> Run Idempotent Job Now
               </button>
             </div>
-            <form onSubmit={saveLateRule} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <form
+              onSubmit={saveLateRule}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            >
               <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-3">
                 <input
                   type="checkbox"
                   checked={lateRule.enabled}
-                  onChange={(e) => setLateRule({ ...lateRule, enabled: e.target.checked })}
+                  onChange={(e) =>
+                    setLateRule({ ...lateRule, enabled: e.target.checked })
+                  }
                 />
                 Enable Scheduled Late-Fee Engine
               </label>
               <div>
-                <label className="block text-[11px] font-semibold">Fee Type</label>
+                <label className="block text-[11px] font-semibold">
+                  Fee Type
+                </label>
                 <select
                   value={lateRule.feeType}
-                  onChange={(e) => setLateRule({ ...lateRule, feeType: e.target.value })}
+                  onChange={(e) =>
+                    setLateRule({ ...lateRule, feeType: e.target.value })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 >
                   <option value="PERCENT_PER_DAY">Percent / Day</option>
@@ -419,38 +517,63 @@ export default function AdminPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold">Rate (bps, 5 = 0.05%)</label>
+                <label className="block text-[11px] font-semibold">
+                  Rate (bps, 5 = 0.05%)
+                </label>
                 <input
                   type="number"
                   value={lateRule.rateBps}
-                  onChange={(e) => setLateRule({ ...lateRule, rateBps: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setLateRule({
+                      ...lateRule,
+                      rateBps: Number(e.target.value),
+                    })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold">Grace Period (Days)</label>
+                <label className="block text-[11px] font-semibold">
+                  Grace Period (Days)
+                </label>
                 <input
                   type="number"
                   value={lateRule.gracePeriodDays}
-                  onChange={(e) => setLateRule({ ...lateRule, gracePeriodDays: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setLateRule({
+                      ...lateRule,
+                      gracePeriodDays: Number(e.target.value),
+                    })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold">Max Cap (bps, 1000 = 10%)</label>
+                <label className="block text-[11px] font-semibold">
+                  Max Cap (bps, 1000 = 10%)
+                </label>
                 <input
                   type="number"
                   value={lateRule.maxCapPercentBps}
-                  onChange={(e) => setLateRule({ ...lateRule, maxCapPercentBps: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setLateRule({
+                      ...lateRule,
+                      maxCapPercentBps: Number(e.target.value),
+                    })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold">Max Cap (₹)</label>
+                <label className="block text-[11px] font-semibold">
+                  Max Cap (₹)
+                </label>
                 <input
                   type="number"
                   value={lateRule.maxCapRupees}
-                  onChange={(e) => setLateRule({ ...lateRule, maxCapRupees: e.target.value })}
+                  onChange={(e) =>
+                    setLateRule({ ...lateRule, maxCapRupees: e.target.value })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 />
               </div>
@@ -458,14 +581,22 @@ export default function AdminPage() {
                 <label className="block text-[11px] font-semibold">Mode</label>
                 <select
                   value={lateRule.calculationMode}
-                  onChange={(e) => setLateRule({ ...lateRule, calculationMode: e.target.value })}
+                  onChange={(e) =>
+                    setLateRule({
+                      ...lateRule,
+                      calculationMode: e.target.value,
+                    })
+                  }
                   className="mt-1 min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 >
                   <option value="SIMPLE">Simple Interest</option>
                   <option value="COMPOUND">Compound Interest</option>
                 </select>
               </div>
-              <button type="submit" className="min-h-[42px] rounded-lg bg-blue-700 font-semibold text-white sm:col-span-3">
+              <button
+                type="submit"
+                className="min-h-[42px] rounded-lg bg-blue-700 font-semibold text-white sm:col-span-3"
+              >
                 Save Late-Fee Rule
               </button>
             </form>
@@ -474,7 +605,10 @@ export default function AdminPage() {
 
         {tab === "users" && (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <form onSubmit={handleCreateUser} className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+            <form
+              onSubmit={handleCreateUser}
+              className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900"
+            >
               <h2 className="flex items-center gap-2 text-sm font-bold">
                 <UserPlus className="h-4 w-4" /> Add Staff / User
               </h2>
@@ -482,7 +616,9 @@ export default function AdminPage() {
                 required
                 placeholder="Full Name"
                 value={newUser.name}
-                onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, name: e.target.value })
+                }
                 className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
               />
               <input
@@ -490,7 +626,9 @@ export default function AdminPage() {
                 type="email"
                 placeholder="Email"
                 value={newUser.email}
-                onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, email: e.target.value })
+                }
                 className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
               />
               <input
@@ -499,19 +637,26 @@ export default function AdminPage() {
                 type="password"
                 placeholder="Password (min 8 chars)"
                 value={newUser.password}
-                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, password: e.target.value })
+                }
                 className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
               />
               <select
                 value={newUser.roleCode}
-                onChange={(e) => setNewUser({ ...newUser, roleCode: e.target.value })}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, roleCode: e.target.value })
+                }
                 className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
               >
                 <option value="STAFF">STAFF</option>
                 <option value="ACCOUNTANT">ACCOUNTANT</option>
                 <option value="OWNER">OWNER</option>
               </select>
-              <button type="submit" className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white">
+              <button
+                type="submit"
+                className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white"
+              >
                 Create User
               </button>
             </form>
@@ -532,8 +677,12 @@ export default function AdminPage() {
                     <tr key={u.id}>
                       <td className="p-2.5 font-semibold">{u.name}</td>
                       <td className="p-2.5">{u.email}</td>
-                      <td className="p-2.5 font-bold text-blue-700">{u.role.code}</td>
-                      <td className="p-2.5">{u.isActive ? "Active" : "Disabled"}</td>
+                      <td className="p-2.5 font-bold text-blue-700">
+                        {u.role.code}
+                      </td>
+                      <td className="p-2.5">
+                        {u.isActive ? "Active" : "Disabled"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -550,46 +699,63 @@ export default function AdminPage() {
                 className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900"
               >
                 <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <Building2 className="h-4 w-4 text-blue-700" /> Add Shop Branch
+                  <Building2 className="h-4 w-4 text-blue-700" /> Add Shop
+                  Branch
                 </h2>
                 <input
                   required
                   placeholder="Branch Code (e.g. BR2)"
                   value={newBranch.code}
-                  onChange={(e) => setNewBranch({ ...newBranch, code: e.target.value })}
+                  onChange={(e) =>
+                    setNewBranch({ ...newBranch, code: e.target.value })
+                  }
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
                 <input
                   required
                   placeholder="Branch Name"
                   value={newBranch.name}
-                  onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewBranch({ ...newBranch, name: e.target.value })
+                  }
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
                 <input
                   required
                   placeholder="Phone"
                   value={newBranch.phone}
-                  onChange={(e) => setNewBranch({ ...newBranch, phone: e.target.value })}
+                  onChange={(e) =>
+                    setNewBranch({ ...newBranch, phone: e.target.value })
+                  }
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
                 <input
                   required
                   placeholder="Address"
                   value={newBranch.address}
-                  onChange={(e) => setNewBranch({ ...newBranch, address: e.target.value })}
+                  onChange={(e) =>
+                    setNewBranch({ ...newBranch, address: e.target.value })
+                  }
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
-                <button type="submit" className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white">
+                <button
+                  type="submit"
+                  className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white"
+                >
                   Create Branch
                 </button>
               </form>
 
               <div className="rounded-xl border bg-white p-5 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="mb-3 text-sm font-bold">Shop Branches ({branches.length})</h2>
+                <h2 className="mb-3 text-sm font-bold">
+                  Shop Branches ({branches.length})
+                </h2>
                 <div className="divide-y text-xs">
                   {branches.map((b) => (
-                    <div key={b.id} className="flex items-center justify-between py-2.5">
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between py-2.5"
+                    >
                       <div>
                         <p className="font-bold">
                           {b.code} — {b.name}
@@ -623,12 +789,18 @@ export default function AdminPage() {
                 className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900"
               >
                 <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <ArrowLeftRight className="h-4 w-4 text-blue-700" /> Inter-Branch Stock Transfer
+                  <ArrowLeftRight className="h-4 w-4 text-blue-700" />{" "}
+                  Inter-Branch Stock Transfer
                 </h2>
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={transferForm.fromBranchId}
-                    onChange={(e) => setTransferForm({ ...transferForm, fromBranchId: e.target.value })}
+                    onChange={(e) =>
+                      setTransferForm({
+                        ...transferForm,
+                        fromBranchId: e.target.value,
+                      })
+                    }
                     aria-label="From Branch"
                     className="min-h-[38px] rounded border px-2 text-xs dark:bg-slate-800"
                   >
@@ -640,7 +812,12 @@ export default function AdminPage() {
                   </select>
                   <select
                     value={transferForm.toBranchId}
-                    onChange={(e) => setTransferForm({ ...transferForm, toBranchId: e.target.value })}
+                    onChange={(e) =>
+                      setTransferForm({
+                        ...transferForm,
+                        toBranchId: e.target.value,
+                      })
+                    }
                     aria-label="To Branch"
                     className="min-h-[38px] rounded border px-2 text-xs dark:bg-slate-800"
                   >
@@ -653,7 +830,12 @@ export default function AdminPage() {
                 </div>
                 <select
                   value={transferForm.variantId}
-                  onChange={(e) => setTransferForm({ ...transferForm, variantId: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({
+                      ...transferForm,
+                      variantId: e.target.value,
+                    })
+                  }
                   aria-label="Variant to transfer"
                   className="min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
                 >
@@ -668,26 +850,40 @@ export default function AdminPage() {
                   min="1"
                   required
                   value={transferForm.quantity}
-                  onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({
+                      ...transferForm,
+                      quantity: e.target.value,
+                    })
+                  }
                   placeholder="Transfer Quantity"
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
                 <input
                   value={transferForm.notes}
-                  onChange={(e) => setTransferForm({ ...transferForm, notes: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, notes: e.target.value })
+                  }
                   placeholder="Transfer notes (optional)"
                   className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
                 />
-                <button type="submit" className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white">
+                <button
+                  type="submit"
+                  className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white"
+                >
                   Transfer Stock Atomically
                 </button>
               </form>
 
               <div className="rounded-xl border bg-white p-5 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="mb-3 text-sm font-bold">Recent Branch Transfers</h2>
+                <h2 className="mb-3 text-sm font-bold">
+                  Recent Branch Transfers
+                </h2>
                 <div className="divide-y text-xs">
                   {transfers.length === 0 ? (
-                    <p className="py-4 text-slate-500">No inter-branch stock transfers recorded yet.</p>
+                    <p className="py-4 text-slate-500">
+                      No inter-branch stock transfers recorded yet.
+                    </p>
                   ) : (
                     transfers.map((tr) => (
                       <div key={tr.id} className="flex justify-between py-2">
@@ -695,10 +891,14 @@ export default function AdminPage() {
                           <p className="font-bold">{tr.transferNumber}</p>
                           <p className="text-slate-500">
                             {tr.fromBranch.code} → {tr.toBranch.code} •{" "}
-                            {tr.items.map((i) => `${i.sku} x${i.quantity}`).join(", ")}
+                            {tr.items
+                              .map((i) => `${i.sku} x${i.quantity}`)
+                              .join(", ")}
                           </p>
                         </div>
-                        <span className="text-slate-400">{formatDateTime(tr.createdAt)}</span>
+                        <span className="text-slate-400">
+                          {formatDateTime(tr.createdAt)}
+                        </span>
                       </div>
                     ))
                   )}
@@ -712,15 +912,21 @@ export default function AdminPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
-                <Plug className="h-4 w-4 text-blue-700" /> Notification Provider Adapters
+                <Plug className="h-4 w-4 text-blue-700" /> Notification Provider
+                Adapters
               </h2>
               <div className="divide-y text-xs">
                 {adapters.notificationAdapters.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between py-2.5"
+                  >
                     <span className="font-semibold">{a.name}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                        a.enabled
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
@@ -732,15 +938,21 @@ export default function AdminPage() {
 
             <div className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
-                <Plug className="h-4 w-4 text-blue-700" /> Payment Provider Adapters
+                <Plug className="h-4 w-4 text-blue-700" /> Payment Provider
+                Adapters
               </h2>
               <div className="divide-y text-xs">
                 {adapters.paymentAdapters.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between py-2.5"
+                  >
                     <span className="font-semibold">{a.name}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                        a.enabled
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
@@ -748,11 +960,16 @@ export default function AdminPage() {
                   </div>
                 ))}
                 {(adapters.einvoiceAdapters ?? []).map((a) => (
-                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between py-2.5"
+                  >
                     <span className="font-semibold">{a.name}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                        a.enabled
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
@@ -767,7 +984,8 @@ export default function AdminPage() {
         {tab === "audit" && (
           <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
-              <ShieldCheck className="h-4 w-4 text-blue-700" /> Security & Financial Audit Trail
+              <ShieldCheck className="h-4 w-4 text-blue-700" /> Security &
+              Financial Audit Trail
             </h2>
             <div className="max-h-96 overflow-y-auto text-xs">
               <table className="w-full text-left">
@@ -782,10 +1000,14 @@ export default function AdminPage() {
                 <tbody className="divide-y">
                   {auditLogs.map((a) => (
                     <tr key={a.id}>
-                      <td className="p-2 text-slate-500">{formatDateTime(a.createdAt)}</td>
+                      <td className="p-2 text-slate-500">
+                        {formatDateTime(a.createdAt)}
+                      </td>
                       <td className="p-2">{a.actor?.name || "System"}</td>
                       <td className="p-2 font-bold">{a.action}</td>
-                      <td className="p-2">{a.entityType} ({a.entityId.slice(0, 10)})</td>
+                      <td className="p-2">
+                        {a.entityType} ({a.entityId.slice(0, 10)})
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -796,15 +1018,21 @@ export default function AdminPage() {
 
         {tab === "backup" && (
           <div className="space-y-4 rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-base font-bold">Data Export & PostgreSQL Backup</h2>
+            <h2 className="text-base font-bold">
+              Data Export & PostgreSQL Backup
+            </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Download a full JSON business snapshot anytime, or run the automated PostgreSQL <code>pg_dump</code> / <code>pg_restore</code> scripts documented in <code>docs/08-deployment.md</code>.
+              Download a full JSON business snapshot anytime, or run the
+              automated PostgreSQL <code>pg_dump</code> /{" "}
+              <code>pg_restore</code> scripts documented in{" "}
+              <code>docs/08-deployment.md</code>.
             </p>
             <a
               href="/api/admin/export"
               className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
             >
-              <Download className="h-4 w-4" /> Download Full Shop Snapshot (.json)
+              <Download className="h-4 w-4" /> Download Full Shop Snapshot
+              (.json)
             </a>
           </div>
         )}

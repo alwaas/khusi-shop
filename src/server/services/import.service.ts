@@ -63,7 +63,9 @@ export interface ParsedImportRow {
   action: "CREATE_NEW" | "RESTOCK_EXISTING" | "INVALID";
 }
 
-export async function generateImportTemplateBuffer(format: "xlsx" | "csv"): Promise<Buffer> {
+export async function generateImportTemplateBuffer(
+  format: "xlsx" | "csv"
+): Promise<Buffer> {
   const sampleRow = [
     "KH-NEW-2001",
     "89010002001",
@@ -125,7 +127,11 @@ export async function parseUploadToRecords(
     await wb.xlsx.load(buffer as unknown as ArrayBuffer);
     const ws = wb.worksheets[0];
     if (!ws) {
-      throw new AppError(400, "EMPTY_WORKBOOK", "Excel workbook has no worksheets");
+      throw new AppError(
+        400,
+        "EMPTY_WORKBOOK",
+        "Excel workbook has no worksheets"
+      );
     }
     const headers: string[] = [];
     const headerRow = ws.getRow(1);
@@ -155,7 +161,11 @@ export async function parseUploadToRecords(
     return { headers, rows };
   }
 
-  throw new AppError(400, "UNSUPPORTED_FILE_TYPE", "Please upload an .xlsx or .csv file");
+  throw new AppError(
+    400,
+    "UNSUPPORTED_FILE_TYPE",
+    "Please upload an .xlsx or .csv file"
+  );
 }
 
 function getMappedValue(
@@ -176,9 +186,13 @@ export async function previewImportRows(
     where: { branchId },
     select: { id: true, sku: true, barcode: true },
   });
-  const skuSet = new Map(existingVariants.map((v) => [v.sku.toUpperCase(), v.id]));
+  const skuSet = new Map(
+    existingVariants.map((v) => [v.sku.toUpperCase(), v.id])
+  );
   const barcodeSet = new Map(
-    existingVariants.filter((v) => v.barcode).map((v) => [v.barcode!.toUpperCase(), v.id])
+    existingVariants
+      .filter((v) => v.barcode)
+      .map((v) => [v.barcode!.toUpperCase(), v.id])
   );
 
   const seenFileSkus = new Set<string>();
@@ -194,14 +208,21 @@ export async function previewImportRows(
     const productName = getMappedValue(raw, mapping, "productName");
     const brand = getMappedValue(raw, mapping, "brand") || "Generic";
     const model = getMappedValue(raw, mapping, "model") || "Universal";
-    const category = getMappedValue(raw, mapping, "category") || "Tempered Glass";
-    const componentType = getMappedValue(raw, mapping, "componentType") || category;
-    const variantName = getMappedValue(raw, mapping, "variantName") || "Standard";
+    const category =
+      getMappedValue(raw, mapping, "category") || "Tempered Glass";
+    const componentType =
+      getMappedValue(raw, mapping, "componentType") || category;
+    const variantName =
+      getMappedValue(raw, mapping, "variantName") || "Standard";
     const colour = getMappedValue(raw, mapping, "colour") || "Standard";
-    const qualityGrade = getMappedValue(raw, mapping, "qualityGrade") || "Standard";
+    const qualityGrade =
+      getMappedValue(raw, mapping, "qualityGrade") || "Standard";
     const hsnCode = getMappedValue(raw, mapping, "hsnCode") || "85177990";
-    const supplierName = getMappedValue(raw, mapping, "supplierName") || "Gaffar Market Wholesale Hub";
-    const rackLocation = getMappedValue(raw, mapping, "rackLocation") || "R1-S1";
+    const supplierName =
+      getMappedValue(raw, mapping, "supplierName") ||
+      "Gaffar Market Wholesale Hub";
+    const rackLocation =
+      getMappedValue(raw, mapping, "rackLocation") || "R1-S1";
 
     if (!sku) errors.push("Missing SKU");
     if (sku && seenFileSkus.has(sku)) {
@@ -266,7 +287,12 @@ export async function previewImportRows(
       wholesalePricePaise = rupeesToPaise(pWh);
       bulkPricePaise = rupeesToPaise(pBulk);
 
-      if (purchasePricePaise < 0n || retailPricePaise < 0n || wholesalePricePaise < 0n || bulkPricePaise < 0n) {
+      if (
+        purchasePricePaise < 0n ||
+        retailPricePaise < 0n ||
+        wholesalePricePaise < 0n ||
+        bulkPricePaise < 0n
+      ) {
         errors.push("Prices cannot be negative");
       }
       if (!existingId && retailPricePaise <= 0n) {
@@ -277,7 +303,11 @@ export async function previewImportRows(
     }
 
     const action: ParsedImportRow["action"] =
-      errors.length > 0 ? "INVALID" : existingId ? "RESTOCK_EXISTING" : "CREATE_NEW";
+      errors.length > 0
+        ? "INVALID"
+        : existingId
+          ? "RESTOCK_EXISTING"
+          : "CREATE_NEW";
 
     return {
       rowNumber,
@@ -298,10 +328,12 @@ export async function previewImportRows(
       retailPricePaise,
       wholesalePricePaise,
       bulkPricePaise,
-      bulkMinQty: Number.isInteger(bulkMinQty) && bulkMinQty > 0 ? bulkMinQty : 10,
+      bulkMinQty:
+        Number.isInteger(bulkMinQty) && bulkMinQty > 0 ? bulkMinQty : 10,
       supplierName,
       rackLocation,
-      reorderLevel: Number.isInteger(reorderLevel) && reorderLevel >= 0 ? reorderLevel : 5,
+      reorderLevel:
+        Number.isInteger(reorderLevel) && reorderLevel >= 0 ? reorderLevel : 5,
       quantity: Number.isInteger(quantity) && quantity >= 0 ? quantity : 0,
       errors,
       action,
@@ -338,7 +370,8 @@ export async function confirmImport(
         totalRows: preview.totalRows,
         successRows: validRows.length,
         errorRows: errorRows.length,
-        status: validRows.length > 0 ? ImportStatus.COMPLETED : ImportStatus.FAILED,
+        status:
+          validRows.length > 0 ? ImportStatus.COMPLETED : ImportStatus.FAILED,
         errorReportJson: errorRows.map((e) => ({
           rowNumber: e.rowNumber,
           sku: e.sku,
@@ -366,7 +399,10 @@ export async function confirmImport(
             variantId: existing.id,
             movementType: MovementType.PURCHASE_IN,
             quantityDelta: row.quantity,
-            unitCostPaise: row.purchasePricePaise > 0n ? row.purchasePricePaise : existing.purchasePricePaise,
+            unitCostPaise:
+              row.purchasePricePaise > 0n
+                ? row.purchasePricePaise
+                : existing.purchasePricePaise,
             referenceType: "IMPORT_JOB",
             referenceId: job.id,
             reason: `Bulk import ${fileName} (row ${row.rowNumber})`,

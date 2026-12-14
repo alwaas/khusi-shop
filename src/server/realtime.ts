@@ -102,7 +102,9 @@ export async function publishRealtimeEvent(
   return event;
 }
 
-export function subscribeRealtimeEvents(listener: (event: RealtimePayload) => void): () => void {
+export function subscribeRealtimeEvents(
+  listener: (event: RealtimePayload) => void
+): () => void {
   emitter.on("event", listener);
   return () => {
     emitter.off("event", listener);

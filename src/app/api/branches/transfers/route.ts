@@ -3,7 +3,11 @@ import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
 import { AppError, jsonError, jsonOk } from "@/server/errors";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { transferStockBetweenBranches } from "@/server/services/branch.service";
 
 const transferSchema = z.object({
@@ -50,8 +54,15 @@ export async function POST(req: NextRequest) {
   try {
     await verifySameOrigin();
     const user = await requireSessionUser();
-    if (user.roleCode !== "OWNER" && !user.permissions.includes(PERMISSIONS.ADJUST_STOCK)) {
-      throw new AppError(403, "FORBIDDEN", "Not authorized to transfer stock across branches");
+    if (
+      user.roleCode !== "OWNER" &&
+      !user.permissions.includes(PERMISSIONS.ADJUST_STOCK)
+    ) {
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Not authorized to transfer stock across branches"
+      );
     }
 
     const parsed = transferSchema.parse(await req.json());

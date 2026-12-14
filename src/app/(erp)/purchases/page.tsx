@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Upload, Download, CheckCircle2, AlertTriangle, Plus } from "lucide-react";
+import {
+  Upload,
+  Download,
+  CheckCircle2,
+  AlertTriangle,
+  Plus,
+} from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
 import { inr, formatDateTime } from "@/lib/format";
 
@@ -16,10 +22,20 @@ interface PreviewRow {
 
 export default function PurchasesPage() {
   const [tab, setTab] = useState<"manual" | "import" | "history">("manual");
-  const [suppliers, setSuppliers] = useState<Array<{ id: string; name: string }>>([]);
-  const [variants, setVariants] = useState<Array<{ id: string; sku: string; item: { name: string } }>>([]);
+  const [suppliers, setSuppliers] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [variants, setVariants] = useState<
+    Array<{ id: string; sku: string; item: { name: string } }>
+  >([]);
   const [purchases, setPurchases] = useState<
-    Array<{ id: string; supplierInvNo: string; purchaseDate: string; grandTotalPaise: number; supplier: { name: string } }>
+    Array<{
+      id: string;
+      supplierInvNo: string;
+      purchaseDate: string;
+      grandTotalPaise: number;
+      supplier: { name: string };
+    }>
   >([]);
   const [importJobs, setImportJobs] = useState<
     Array<{
@@ -30,14 +46,25 @@ export default function PurchasesPage() {
       errorRows: number;
       status: string;
       createdAt: string;
-      errorReportJson?: Array<{ rowNumber: number; sku: string; errors: string[] }>;
+      errorReportJson?: Array<{
+        rowNumber: number;
+        sku: string;
+        errors: string[];
+      }>;
     }>
   >([]);
 
   // Manual purchase state
   const [supplierId, setSupplierId] = useState("");
   const [supplierInvNo, setSupplierInvNo] = useState("");
-  const [lines, setLines] = useState<Array<{ variantId: string; quantity: number; unitCost: string; gstPercent: number }>>([]);
+  const [lines, setLines] = useState<
+    Array<{
+      variantId: string;
+      quantity: number;
+      unitCost: string;
+      gstPercent: number;
+    }>
+  >([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   // Import state
@@ -71,7 +98,14 @@ export default function PurchasesPage() {
       const vj = await varRes.json();
       setVariants(vj.data || []);
       if (vj.data?.[0]?.id && lines.length === 0) {
-        setLines([{ variantId: vj.data[0].id, quantity: 10, unitCost: "50", gstPercent: 18 }]);
+        setLines([
+          {
+            variantId: vj.data[0].id,
+            quantity: 10,
+            unitCost: "50",
+            gstPercent: 18,
+          },
+        ]);
       }
     }
     if (purRes.ok) {
@@ -102,7 +136,9 @@ export default function PurchasesPage() {
       return;
     }
     setSupplierInvNo("");
-    setStatusMsg(`Purchase ${data.purchase.supplierInvNo} recorded and stock updated!`);
+    setStatusMsg(
+      `Purchase ${data.purchase.supplierInvNo} recorded and stock updated!`
+    );
     loadAll();
   };
 
@@ -112,7 +148,10 @@ export default function PurchasesPage() {
     setStatusMsg(null);
     const fd = new FormData();
     fd.append("file", file);
-    const res = await fetch("/api/imports/preview", { method: "POST", body: fd });
+    const res = await fetch("/api/imports/preview", {
+      method: "POST",
+      body: fd,
+    });
     const data = await res.json();
     if (!res.ok) {
       setStatusMsg(data?.error?.message || "Failed to parse file");
@@ -150,7 +189,9 @@ export default function PurchasesPage() {
     }
     setPreview(null);
     setRawRows([]);
-    setStatusMsg(`Import complete: ${data.job.successRows} rows imported, ${data.job.errorRows} errors.`);
+    setStatusMsg(
+      `Import complete: ${data.job.successRows} rows imported, ${data.job.errorRows} errors.`
+    );
     setTab("history");
     loadAll();
   };
@@ -163,7 +204,8 @@ export default function PurchasesPage() {
             Purchases & Bulk Stock Import
           </h1>
           <p className="text-xs text-slate-500">
-            Record supplier invoices or bulk import variants & stock via Excel/CSV
+            Record supplier invoices or bulk import variants & stock via
+            Excel/CSV
           </p>
         </div>
 
@@ -229,7 +271,9 @@ export default function PurchasesPage() {
                       value={l.variantId}
                       onChange={(e) =>
                         setLines((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, variantId: e.target.value } : x))
+                          prev.map((x, i) =>
+                            i === idx ? { ...x, variantId: e.target.value } : x
+                          )
                         )
                       }
                       className="col-span-6 min-h-[40px] rounded-lg border px-2 text-xs dark:bg-slate-800"
@@ -246,7 +290,11 @@ export default function PurchasesPage() {
                       value={l.quantity}
                       onChange={(e) =>
                         setLines((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, quantity: Number(e.target.value) } : x))
+                          prev.map((x, i) =>
+                            i === idx
+                              ? { ...x, quantity: Number(e.target.value) }
+                              : x
+                          )
                         )
                       }
                       placeholder="Qty"
@@ -258,7 +306,9 @@ export default function PurchasesPage() {
                       value={l.unitCost}
                       onChange={(e) =>
                         setLines((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, unitCost: e.target.value } : x))
+                          prev.map((x, i) =>
+                            i === idx ? { ...x, unitCost: e.target.value } : x
+                          )
                         )
                       }
                       placeholder="Cost ₹"
@@ -269,7 +319,11 @@ export default function PurchasesPage() {
                       value={l.gstPercent}
                       onChange={(e) =>
                         setLines((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, gstPercent: Number(e.target.value) } : x))
+                          prev.map((x, i) =>
+                            i === idx
+                              ? { ...x, gstPercent: Number(e.target.value) }
+                              : x
+                          )
                         )
                       }
                       placeholder="GST%"
@@ -284,7 +338,15 @@ export default function PurchasesPage() {
                   type="button"
                   onClick={() =>
                     variants[0] &&
-                    setLines((p) => [...p, { variantId: variants[0]!.id, quantity: 5, unitCost: "50", gstPercent: 18 }])
+                    setLines((p) => [
+                      ...p,
+                      {
+                        variantId: variants[0]!.id,
+                        quantity: 5,
+                        unitCost: "50",
+                        gstPercent: 18,
+                      },
+                    ])
                   }
                   className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border px-3 text-xs font-semibold"
                 >
@@ -310,7 +372,9 @@ export default function PurchasesPage() {
                         {p.supplier.name} • {formatDateTime(p.purchaseDate)}
                       </p>
                     </div>
-                    <span className="tabular-nums font-bold">{inr(p.grandTotalPaise)}</span>
+                    <span className="tabular-nums font-bold">
+                      {inr(p.grandTotalPaise)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -322,9 +386,12 @@ export default function PurchasesPage() {
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold">Step 1 & 2: Download Template & Upload Sheet</h2>
+                <h2 className="text-base font-bold">
+                  Step 1 & 2: Download Template & Upload Sheet
+                </h2>
                 <p className="text-xs text-slate-500">
-                  Supports .xlsx and .csv with duplicate SKU/barcode detection and preview
+                  Supports .xlsx and .csv with duplicate SKU/barcode detection
+                  and preview
                 </p>
               </div>
               <div className="flex gap-2">
@@ -346,15 +413,24 @@ export default function PurchasesPage() {
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-8 hover:border-blue-500 dark:border-slate-700">
               <Upload className="h-8 w-8 text-blue-600" />
               <span className="mt-2 text-sm font-semibold">
-                {fileName ? `Loaded: ${fileName}` : "Click to upload .xlsx or .csv stock file"}
+                {fileName
+                  ? `Loaded: ${fileName}`
+                  : "Click to upload .xlsx or .csv stock file"}
               </span>
-              <input type="file" accept=".xlsx,.csv" onChange={handleFileUpload} className="hidden" />
+              <input
+                type="file"
+                accept=".xlsx,.csv"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
             </label>
 
             {headers.length > 0 && (
               <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-bold">Column Mapping (Optional Override)</span>
+                  <span className="text-xs font-bold">
+                    Column Mapping (Optional Override)
+                  </span>
                   <button
                     type="button"
                     onClick={handleRevalidateMapping}
@@ -364,22 +440,28 @@ export default function PurchasesPage() {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                  {["sku", "productName", "retailPrice", "quantity"].map((field) => (
-                    <div key={field}>
-                      <span className="block font-semibold text-slate-600">{field}</span>
-                      <select
-                        value={mapping[field] || field}
-                        onChange={(e) => setMapping({ ...mapping, [field]: e.target.value })}
-                        className="mt-1 w-full rounded border px-2 py-1 dark:bg-slate-900"
-                      >
-                        {headers.map((h) => (
-                          <option key={h} value={h}>
-                            {h}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
+                  {["sku", "productName", "retailPrice", "quantity"].map(
+                    (field) => (
+                      <div key={field}>
+                        <span className="block font-semibold text-slate-600">
+                          {field}
+                        </span>
+                        <select
+                          value={mapping[field] || field}
+                          onChange={(e) =>
+                            setMapping({ ...mapping, [field]: e.target.value })
+                          }
+                          className="mt-1 w-full rounded border px-2 py-1 dark:bg-slate-900"
+                        >
+                          {headers.map((h) => (
+                            <option key={h} value={h}>
+                              {h}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
             )}
@@ -388,9 +470,12 @@ export default function PurchasesPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-2 text-xs font-bold">
-                    <span className="rounded-full bg-slate-100 px-3 py-1">Total: {preview.totalRows}</span>
+                    <span className="rounded-full bg-slate-100 px-3 py-1">
+                      Total: {preview.totalRows}
+                    </span>
                     <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">
-                      Valid: {preview.validRows} ({preview.newSkuCount} new, {preview.restockCount} restock)
+                      Valid: {preview.validRows} ({preview.newSkuCount} new,{" "}
+                      {preview.restockCount} restock)
                     </span>
                     <span className="rounded-full bg-red-100 px-3 py-1 text-red-800">
                       Errors: {preview.invalidRows}
@@ -427,11 +512,13 @@ export default function PurchasesPage() {
                           <td className="p-2">
                             {r.errors.length === 0 ? (
                               <span className="inline-flex items-center gap-1 text-emerald-700">
-                                <CheckCircle2 className="h-3.5 w-3.5" /> {r.action}
+                                <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                                {r.action}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-red-700">
-                                <AlertTriangle className="h-3.5 w-3.5" /> {r.errors.join("; ")}
+                                <AlertTriangle className="h-3.5 w-3.5" />{" "}
+                                {r.errors.join("; ")}
                               </span>
                             )}
                           </td>
@@ -470,7 +557,10 @@ export default function PurchasesPage() {
                       {j.errorReportJson && j.errorReportJson.length > 0
                         ? j.errorReportJson
                             .slice(0, 3)
-                            .map((e) => `Row ${e.rowNumber}: ${e.errors.join(", ")}`)
+                            .map(
+                              (e) =>
+                                `Row ${e.rowNumber}: ${e.errors.join(", ")}`
+                            )
                             .join(" | ")
                         : "None"}
                     </td>

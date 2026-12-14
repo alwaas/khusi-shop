@@ -1,4 +1,9 @@
-import { LedgerEntryType, NotificationChannel, NotificationEventType, SaleStatus } from "@prisma/client";
+import {
+  LedgerEntryType,
+  NotificationChannel,
+  NotificationEventType,
+  SaleStatus,
+} from "@prisma/client";
 import { prisma } from "../db";
 import { calculateLateFeeForSale } from "@/lib/late-fee";
 import { formatINR } from "@/lib/money";
@@ -17,7 +22,13 @@ export async function runLateFeeJobForBranch(
 ) {
   const rule = await prisma.lateFeeRule.findUnique({ where: { branchId } });
   if (!rule || !rule.enabled) {
-    return { branchId, evaluated: 0, chargedCount: 0, totalFeePaise: 0n, skippedDisabled: true };
+    return {
+      branchId,
+      evaluated: 0,
+      chargedCount: 0,
+      totalFeePaise: 0n,
+      skippedDisabled: true,
+    };
   }
 
   const periodKey = asOfDate.toISOString().slice(0, 10); // YYYY-MM-DD

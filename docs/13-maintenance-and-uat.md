@@ -25,3 +25,6 @@
 - [ ] Accountant/Owner verifies the UTR in `/payments` and confirms customer Khata balance reduces accurately.
 - [ ] Owner processes a 1-unit partial return and confirms stock + credit note update cleanly.
 - [ ] Offline bill queued when Wi-Fi disconnected and synced cleanly upon reconnect.
+- [ ] Multi-branch stock transfer deducts source branch and provisions target branch atomically, and Consolidated P&L updates in `/reports`.
+- [ ] Accountant downloads Tally XML (`/api/reports/tally-xml`), GSTR-1 JSON (`/api/reports/gstr1-json`), NIC e-Invoice JSON, and E-Way Bill JSON cleanly.
+- [ ] Counter reprints a past invoice from **Recent Bills / Reprint** in **80mm Thermal POS** format and tests **Camera** barcode scanner fallback.

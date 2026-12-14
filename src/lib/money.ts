@@ -16,7 +16,9 @@ export function rupeesToPaise(rupees: string | number | Decimal): bigint {
   if (!d.isFinite()) {
     throw new Error("Invalid monetary amount");
   }
-  return BigInt(d.mul(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0));
+  return BigInt(
+    d.mul(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)
+  );
 }
 
 /**
@@ -46,7 +48,8 @@ export function formatINR(paise: bigint | number | string): string {
   if (wholeStr.length > 3) {
     const lastThree = wholeStr.slice(-3);
     const rest = wholeStr.slice(0, -3);
-    formattedWhole = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
+    formattedWhole =
+      rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + lastThree;
   }
 
   return `${negative ? "-" : ""}₹${formattedWhole}.${fracStr}`;
@@ -55,7 +58,10 @@ export function formatINR(paise: bigint | number | string): string {
 /**
  * Computes percentage of integer paise using Decimal ROUND_HALF_UP.
  */
-export function percentOfPaise(basePaise: bigint, percent: number | string): bigint {
+export function percentOfPaise(
+  basePaise: bigint,
+  percent: number | string
+): bigint {
   const result = new Decimal(basePaise.toString())
     .mul(new Decimal(percent))
     .div(100)

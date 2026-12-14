@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
       async start(controller) {
         const sendEvent = (ev: RealtimePayload) => {
           if (ev.branchId !== user.branchId) return;
-          if (user.roleCode === "CUSTOMER" && ev.customerId !== user.customerId) return;
+          if (user.roleCode === "CUSTOMER" && ev.customerId !== user.customerId)
+            return;
           const chunk = `id: ${ev.id}\nevent: ${ev.eventType}\ndata: ${JSON.stringify(ev)}\n\n`;
           controller.enqueue(encoder.encode(chunk));
         };

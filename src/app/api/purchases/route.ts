@@ -2,7 +2,11 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/server/db";
 import { requireSessionUser, verifySameOrigin } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 import { rupeesToPaise } from "@/lib/money";
 import { createPurchase } from "@/server/services/purchase.service";
@@ -63,7 +67,9 @@ export async function POST(req: NextRequest) {
       {
         supplierId: parsed.supplierId,
         supplierInvNo: parsed.supplierInvNo,
-        purchaseDate: parsed.purchaseDate ? new Date(parsed.purchaseDate) : undefined,
+        purchaseDate: parsed.purchaseDate
+          ? new Date(parsed.purchaseDate)
+          : undefined,
         notes: parsed.notes,
         items: parsed.items.map((i) => ({
           variantId: i.variantId,

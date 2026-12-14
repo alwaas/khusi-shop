@@ -1,6 +1,10 @@
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError, jsonOk } from "@/server/errors";
 
 export async function GET() {

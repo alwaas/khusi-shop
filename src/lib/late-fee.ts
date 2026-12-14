@@ -37,9 +37,17 @@ function startOfUtcDay(date: Date): number {
  * Calculates deterministic, idempotent-friendly incremental late fee in integer paise.
  * Supports grace periods, start/stop dates, simple/compound modes, flat fees, and max caps.
  */
-export function calculateLateFeeForSale(input: LateFeeCalcInput): LateFeeCalcResult {
-  const { overduePrincipalPaise, dueDate, asOfDate, rule, alreadyChargedPaise, customerExempt } =
-    input;
+export function calculateLateFeeForSale(
+  input: LateFeeCalcInput
+): LateFeeCalcResult {
+  const {
+    overduePrincipalPaise,
+    dueDate,
+    asOfDate,
+    rule,
+    alreadyChargedPaise,
+    customerExempt,
+  } = input;
 
   if (!rule.enabled || customerExempt || overduePrincipalPaise <= 0n) {
     return {
@@ -89,9 +97,15 @@ export function calculateLateFeeForSale(input: LateFeeCalcInput): LateFeeCalcRes
         : new Decimal(rule.rateBps).div(10000).div(30);
 
     if (rule.calculationMode === "COMPOUND") {
-      const factor = new Decimal(1).plus(dailyRateDec).pow(billableDays).minus(1);
+      const factor = new Decimal(1)
+        .plus(dailyRateDec)
+        .pow(billableDays)
+        .minus(1);
       rawTargetFeePaise = BigInt(
-        principalDec.mul(factor).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)
+        principalDec
+          .mul(factor)
+          .toDecimalPlaces(0, Decimal.ROUND_HALF_UP)
+          .toFixed(0)
       );
     } else {
       rawTargetFeePaise = BigInt(

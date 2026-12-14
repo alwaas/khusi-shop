@@ -16,9 +16,16 @@ export async function GET(req: NextRequest) {
     requirePermission(user, PERMISSIONS.VIEW_INVENTORY);
 
     const variantId = req.nextUrl.searchParams.get("variantId") || undefined;
-    const movementType = req.nextUrl.searchParams.get("movementType") || undefined;
-    const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
-    const pageSize = Math.min(100, Math.max(1, Number(req.nextUrl.searchParams.get("pageSize") || "30")));
+    const movementType =
+      req.nextUrl.searchParams.get("movementType") || undefined;
+    const page = Math.max(
+      1,
+      Number(req.nextUrl.searchParams.get("page") || "1")
+    );
+    const pageSize = Math.min(
+      100,
+      Math.max(1, Number(req.nextUrl.searchParams.get("pageSize") || "30"))
+    );
 
     const where = {
       branchId: user.branchId,

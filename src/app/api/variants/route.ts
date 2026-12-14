@@ -56,7 +56,10 @@ export async function GET(req: NextRequest) {
     const healthFilter = searchParams.get("health") || undefined;
     const includeInactive = searchParams.get("includeInactive") === "true";
     const page = Math.max(1, Number(searchParams.get("page") || "1"));
-    const pageSize = Math.min(200, Math.max(1, Number(searchParams.get("pageSize") || "30")));
+    const pageSize = Math.min(
+      200,
+      Math.max(1, Number(searchParams.get("pageSize") || "30"))
+    );
 
     const where: Prisma.ItemVariantWhereInput = {
       branchId: user.branchId,
@@ -79,53 +82,59 @@ export async function GET(req: NextRequest) {
               { colour: { contains: q, mode: "insensitive" } },
               { qualityGrade: { contains: q, mode: "insensitive" } },
               { item: { name: { contains: q, mode: "insensitive" } } },
-              { item: { brand: { name: { contains: q, mode: "insensitive" } } } },
-              { item: { model: { name: { contains: q, mode: "insensitive" } } } },
+              {
+                item: { brand: { name: { contains: q, mode: "insensitive" } } },
+              },
+              {
+                item: { model: { name: { contains: q, mode: "insensitive" } } },
+              },
             ],
           }
         : {}),
     };
 
-    const [total, variants] = await Promise.all([
-      prisma.itemVariant.count({ where }),
-      prisma.itemVariant.findMany({
-        where,
-        select: {
-          id: true,
-          sku: true,
-          barcode: true,
-          variantName: true,
-          colour: true,
-          qualityGrade: true,
-          purchasePricePaise: true,
-          retailPricePaise: true,
-          wholesalePricePaise: true,
-          bulkPricePaise: true,
-          bulkMinQty: true,
-          rackLocation: true,
-          reorderLevel: true,
-          stockQty: true,
-          isActive: true,
-          item: {
-            select: {
-              id: true,
-              name: true,
-              gstPercent: true,
-              taxInclusive: true,
-              hsnCode: true,
-              unit: true,
-              brand: { select: { id: true, name: true } },
-              model: { select: { id: true, name: true } },
-              category: { select: { id: true, name: true } },
-            },
+    const variants = await prisma.itemVariant.findMany({
+      where,
+      select: {
+        id: true,
+        sku: true,
+        barcode: true,
+        variantName: true,
+        colour: true,
+        qualityGrade: true,
+        purchasePricePaise: true,
+        retailPricePaise: true,
+        wholesalePricePaise: true,
+        bulkPricePaise: true,
+        bulkMinQty: true,
+        rackLocation: true,
+        reorderLevel: true,
+        stockQty: true,
+        isActive: true,
+        item: {
+          select: {
+            id: true,
+            name: true,
+            gstPercent: true,
+            taxInclusive: true,
+            hsnCode: true,
+            unit: true,
+            brand: { select: { id: true, name: true } },
+            model: { select: { id: true, name: true } },
+            category: { select: { id: true, name: true } },
           },
-          supplier: { select: { id: true, name: true } },
         },
-        orderBy: [{ item: { name: "asc" } }, { sku: "asc" }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-    ]);
+        supplier: { select: { id: true, name: true } },
+      },
+      orderBy: [{ item: { name: "asc" } }, { sku: "asc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    });
+
+    const total =
+      variants.length === pageSize || (variants.length === 0 && page > 1)
+        ? await prisma.itemVariant.count({ where })
+        : (page - 1) * pageSize + variants.length;
 
     const mapped = variants
       .map((v) => {
@@ -160,7 +169,9 @@ export async function POST(req: NextRequest) {
 
     const parsed = createVariantSchema.parse(await req.json());
     const sku = parsed.sku.trim().toUpperCase();
-    const barcode = parsed.barcode?.trim() ? parsed.barcode.trim().toUpperCase() : null;
+    const barcode = parsed.barcode?.trim()
+      ? parsed.barcode.trim().toUpperCase()
+      : null;
 
     const existingSku = await prisma.itemVariant.findUnique({
       where: { branchId_sku: { branchId: user.branchId, sku } },
@@ -174,7 +185,11 @@ export async function POST(req: NextRequest) {
         where: { branchId_barcode: { branchId: user.branchId, barcode } },
       });
       if (existingBc) {
-        throw new AppError(409, "DUPLICATE_BARCODE", `Barcode ${barcode} already exists`);
+        throw new AppError(
+          409,
+          "DUPLICATE_BARCODE",
+          `Barcode ${barcode} already exists`
+        );
       }
     }
 
@@ -197,7 +212,9 @@ export async function POST(req: NextRequest) {
           create: { name: parsed.categoryName.trim() },
         });
         const model = await tx.model.upsert({
-          where: { brandId_name: { brandId: brand.id, name: parsed.modelName.trim() } },
+          where: {
+            brandId_name: { brandId: brand.id, name: parsed.modelName.trim() },
+          },
           update: {},
           create: { brandId: brand.id, name: parsed.modelName.trim() },
         });

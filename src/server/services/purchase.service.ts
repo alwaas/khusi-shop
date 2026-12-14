@@ -27,7 +27,11 @@ export async function createPurchase(
   ipAddress?: string | null
 ) {
   if (!input.items.length) {
-    throw new AppError(400, "EMPTY_PURCHASE", "At least one purchase item is required");
+    throw new AppError(
+      400,
+      "EMPTY_PURCHASE",
+      "At least one purchase item is required"
+    );
   }
 
   const branchId = actor.branchId;
@@ -45,7 +49,11 @@ export async function createPurchase(
 
     const prepared = input.items.map((line) => {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
-        throw new AppError(400, "INVALID_QTY", "Purchase quantity must be positive");
+        throw new AppError(
+          400,
+          "INVALID_QTY",
+          "Purchase quantity must be positive"
+        );
       }
       if (line.unitCostPaise < 0n) {
         throw new AppError(400, "INVALID_COST", "Unit cost cannot be negative");
@@ -86,7 +94,9 @@ export async function createPurchase(
       include: { items: true, supplier: true },
     });
 
-    const sorted = [...prepared].sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const sorted = [...prepared].sort((a, b) =>
+      a.variantId.localeCompare(b.variantId)
+    );
     for (const item of sorted) {
       await tx.itemVariant.updateMany({
         where: { id: item.variantId, branchId },

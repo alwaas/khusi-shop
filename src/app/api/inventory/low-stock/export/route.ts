@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { prisma } from "@/server/db";
 import { requireSessionUser } from "@/server/auth";
-import { PERMISSIONS, requirePermission, requireShopStaff } from "@/server/rbac";
+import {
+  PERMISSIONS,
+  requirePermission,
+  requireShopStaff,
+} from "@/server/rbac";
 import { jsonError } from "@/server/errors";
 import { getLowStockSummary } from "@/server/services/inventory.service";
 import { generatePurchaseListPdf } from "@/server/pdf/generators";
@@ -13,7 +17,8 @@ export async function GET(req: NextRequest) {
     requireShopStaff(user);
     requirePermission(user, PERMISSIONS.VIEW_INVENTORY);
 
-    const format = req.nextUrl.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
+    const format =
+      req.nextUrl.searchParams.get("format") === "xlsx" ? "xlsx" : "pdf";
     const supplierId = req.nextUrl.searchParams.get("supplierId");
 
     const [setting, summary] = await Promise.all([
@@ -26,7 +31,16 @@ export async function GET(req: NextRequest) {
     if (format === "xlsx") {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet("Purchase List");
-      ws.addRow(["SKU", "Product", "Variant", "Brand", "Supplier", "Stock", "Reorder Level", "Suggested Order Qty"]);
+      ws.addRow([
+        "SKU",
+        "Product",
+        "Variant",
+        "Brand",
+        "Supplier",
+        "Stock",
+        "Reorder Level",
+        "Suggested Order Qty",
+      ]);
       ws.getRow(1).font = { bold: true };
       for (const item of reorderItems) {
         ws.addRow([
@@ -44,8 +58,10 @@ export async function GET(req: NextRequest) {
       return new NextResponse(buf, {
         status: 200,
         headers: {
-          "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "Content-Disposition": 'attachment; filename="khusi-purchase-list.xlsx"',
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition":
+            'attachment; filename="khusi-purchase-list.xlsx"',
         },
       });
     }
