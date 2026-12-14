@@ -1,0 +1,66 @@
+name: Khusi ERP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: khusi_erp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/khusi_erp_test?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/khusi_erp_test?schema=public
+      SESSION_SECRET: ci-khusi-erp-session-secret-32-chars-minimum
+      APP_URL: http://127.0.0.1:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client & Apply Migrations
+        run: |
+          pnpm exec prisma generate
+          pnpm exec prisma migrate deploy
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit & Integration Tests
+        run: pnpm run test:coverage
+
+      - name: Production Build
+        run: pnpm run build
+
+      - name: Dependency Security Audit
+        run: pnpm audit --audit-level=high

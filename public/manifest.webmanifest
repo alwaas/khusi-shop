@@ -1,0 +1,17 @@
+{
+  "name": "Khusi Mobile Accessories ERP",
+  "short_name": "Khusi ERP",
+  "description": "Inventory, GST Billing & Customer Udhaar Khata ERP for Khusi Mobile Accessories Shop",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

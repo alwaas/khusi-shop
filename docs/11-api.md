@@ -1,0 +1,49 @@
+# 11 – API Reference Summary
+
+Full machine-readable specification: [`docs/openapi.yaml`](openapi.yaml).
+
+## Authentication & Security
+- Cookie session auth (`khusi_session`, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS).
+- Mutating endpoints validate same-origin `Origin` / `Host` headers.
+- All financial inputs accept rupees (parsed via `decimal.js` into integer `BigInt` paise) or exact integers.
+- Standard error format: `{ "error": { "code": "...", "message": "...", "details": ... } }`.
+
+## Key Endpoints
+
+| Method & Path | Role / Permission | Description |
+|---|---|---|
+| `GET /api/health` | Public | DB + Scheduler health probe |
+| `POST /api/auth/login` | Public (Rate-limited) | Login & issue session cookie |
+| `POST /api/auth/logout` | Authenticated | Revoke session |
+| `GET /api/auth/me` | Authenticated | Current user & permission matrix |
+| `GET/POST /api/variants` | `VIEW_INVENTORY` / `MANAGE_ITEMS` | Search variants (cost stripped for `STAFF`) & create item+variant |
+| `PATCH/DELETE /api/variants/[id]` | `MANAGE_ITEMS` | Edit or soft-deactivate variant |
+| `POST /api/variants/labels/pdf` | `VIEW_INVENTORY` | Printable barcode/QR label sheet PDF |
+| `GET /api/inventory/movements` | `VIEW_INVENTORY` | Append-only stock ledger |
+| `POST /api/inventory/adjustments` | `ADJUST_STOCK` | Manual adjustment / damage write-off |
+| `GET /api/inventory/low-stock` | `VIEW_INVENTORY` | Green/Amber/Red classification & reorder list |
+| `GET /api/inventory/low-stock/export` | `VIEW_INVENTORY` | Download PDF or XLSX supplier purchase list |
+| `GET/POST /api/purchases` | `CREATE_PURCHASE` | List & record supplier purchases |
+| `GET /api/imports/template` | `IMPORT_STOCK` | Download `.xlsx` or `.csv` import template |
+| `POST /api/imports/preview` | `IMPORT_STOCK` | Parse, map, validate & check duplicates |
+| `POST /api/imports/confirm` | `IMPORT_STOCK` | Transactional bulk import + ImportJob |
+| `GET /api/imports/jobs` | `IMPORT_STOCK` | Import history & row-level error reports |
+| `GET/POST /api/sales` | `VIEW_ALL_SALES` / `CREATE_SALE` | List sales & create idempotent GST bill |
+| `GET /api/sales/[id]/pdf` | Staff or Owning Customer | Download GST Invoice PDF |
+| `GET/POST /api/customers` | `MANAGE_CUSTOMERS` | Customer directory & creation |
+| `GET /api/customers/[id]/ledger` | `VIEW_LEDGER` or Owning Customer | Reconciled Khata statement & ageing |
+| `GET /api/customers/[id]/ledger/pdf` | `VIEW_LEDGER` or Owning Customer | Customer Ledger PDF |
+| `GET/POST /api/payments` | `SUBMIT_PAYMENT` / `CUSTOMER` | Submit counter payment or pending UTR |
+| `POST /api/payments/[id]/verify` | `VERIFY_PAYMENTS` | Verify or reject pending UPI reference |
+| `GET/POST /api/returns` | `PROCESS_RETURN` | Sales & purchase returns with restock/damage |
+| `GET/PUT /api/late-fees/rules` | `MANAGE_LATE_FEES` | Read & configure late-fee engine |
+| `POST /api/late-fees/run` | `MANAGE_LATE_FEES` | Trigger idempotent late-fee assessment |
+| `GET/POST/PATCH /api/notifications` | `SEND_NOTIFICATIONS` / Auth | Notifications, `wa.me` reminders & announcements |
+| `GET /api/reports/summary` | `VIEW_REPORTS` (`VIEW_PROFIT` for profit) | Sales, GST, velocity, ageing & gated profit |
+| `GET /api/reports/export` | `VIEW_REPORTS` | Multi-sheet Excel report export |
+| `GET /api/realtime/stream` | Authenticated | SSE stream backed by PostgreSQL `LISTEN/NOTIFY` |
+| `GET/POST/PATCH /api/admin/users` | `MANAGE_USERS` | Staff & customer portal user management |
+| `GET/PUT /api/admin/settings` | `MANAGE_SETTINGS` | Shop, tax, UPI & credit settings |
+| `GET /api/admin/audit-logs` | `VIEW_AUDIT_LOGS` | Immutable audit trail |
+| `GET /api/admin/export` | `EXPORT_DATA` | Full JSON business export |
+| `GET /api/portal/summary` | `CUSTOMER` | Isolated customer self-service portal data |

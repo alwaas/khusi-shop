@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.production.local
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+
+# Backups & Local Data
+backups/
+*.dump
+*.sql.gz
+.pgdata/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

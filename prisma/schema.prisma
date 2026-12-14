@@ -1,0 +1,791 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  OWNER
+  STAFF
+  ACCOUNTANT
+  CUSTOMER
+}
+
+enum PricingTier {
+  RETAIL
+  WHOLESALE
+  BULK
+}
+
+enum MovementType {
+  PURCHASE_IN
+  SALE_OUT
+  SALE_RETURN_IN
+  PURCHASE_RETURN_OUT
+  DAMAGE_OUT
+  MANUAL_ADJUSTMENT
+  OPENING_STOCK
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+}
+
+enum SaleStatus {
+  COMPLETED
+  PARTIAL
+  UNPAID
+  RETURNED
+  VOID
+}
+
+enum LedgerEntryType {
+  OPENING_BALANCE
+  SALE_INVOICE
+  PAYMENT_RECEIVED
+  CREDIT_NOTE
+  DEBIT_ADJUSTMENT
+  LATE_FEE
+  REFUND
+}
+
+enum LateFeeType {
+  PERCENT_PER_DAY
+  PERCENT_PER_MONTH
+  FLAT_FEE
+}
+
+enum LateFeeCalculationMode {
+  SIMPLE
+  COMPOUND
+}
+
+enum ReturnType {
+  SALES_RETURN
+  PURCHASE_RETURN
+}
+
+enum ReturnDisposition {
+  RESTOCK
+  DAMAGED
+}
+
+enum ReturnSettlement {
+  CREDIT_NOTE
+  REFUND
+}
+
+enum NotificationEventType {
+  PAYMENT_DUE
+  OVERDUE_PAYMENT
+  PAYMENT_RECEIVED
+  NEW_ITEM_AVAILABLE
+  SHOP_ANNOUNCEMENT
+  OFFER
+}
+
+enum NotificationChannel {
+  IN_APP
+  WEB_PUSH
+  WHATSAPP_LINK
+  WHATSAPP_CLOUD_API
+  SMS
+}
+
+enum ImportStatus {
+  PREVIEW
+  COMPLETED
+  FAILED
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  address   String
+  phone     String
+  gstin     String?
+  stateCode String   @default("09")
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  customers      Customer[]
+  suppliers      Supplier[]
+  items          Item[]
+  variants       ItemVariant[]
+  stockMovements StockMovement[]
+  purchases      Purchase[]
+  invoiceSeqs    InvoiceSequence[]
+  sales          Sale[]
+  payments       Payment[]
+  ledgerEntries  LedgerEntry[]
+  lateFeeRules   LateFeeRule[]
+  lateFeeRuns    LateFeeRun[]
+  returns        Return[]
+  notifications  Notification[]
+  announcements  Announcement[]
+  importJobs     ImportJob[]
+  auditLogs      AuditLog[]
+  settings       Setting?
+  realtimeEvents RealtimeEvent[]
+
+  @@map("branches")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        RoleCode @unique
+  name        String
+  description String
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  branchId          String
+  roleId            String
+  customerId        String?   @unique
+  name              String
+  email             String    @unique
+  phone             String?
+  passwordHash      String
+  customPermissions Json?
+  isActive          Boolean   @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  branch             Branch             @relation(fields: [branchId], references: [id])
+  role               Role               @relation(fields: [roleId], references: [id])
+  customer           Customer?          @relation(fields: [customerId], references: [id])
+  sessions           Session[]
+  stockMovements     StockMovement[]
+  purchases          Purchase[]
+  sales              Sale[]
+  submittedPayments  Payment[]          @relation("PaymentSubmittedBy")
+  verifiedPayments   Payment[]          @relation("PaymentVerifiedBy")
+  returns            Return[]
+  notifications      Notification[]
+  pushSubscriptions  PushSubscription[]
+  announcements      Announcement[]
+  importJobs         ImportJob[]
+  auditLogs          AuditLog[]
+
+  @@index([branchId, roleId])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model Customer {
+  id                  String      @id @default(cuid())
+  branchId            String
+  name                String
+  phone               String
+  whatsappPhone       String?
+  email               String?
+  gstin               String?
+  stateCode           String      @default("09")
+  address             String?
+  pricingTier         PricingTier @default(RETAIL)
+  creditLimitPaise    BigInt      @default(0)
+  openingBalancePaise BigInt      @default(0)
+  currentBalancePaise BigInt      @default(0)
+  lateFeeExempt       Boolean     @default(false)
+  notifyOptIn         Boolean     @default(true)
+  isWalkIn            Boolean     @default(false)
+  isActive            Boolean     @default(true)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  branch        Branch                 @relation(fields: [branchId], references: [id])
+  portalUser    User?
+  sales         Sale[]
+  payments      Payment[]
+  ledgerEntries LedgerEntry[]
+  returns       Return[]
+  notifications Notification[]
+  customPrices  CustomerVariantPrice[]
+
+  @@unique([branchId, phone])
+  @@index([branchId, name])
+  @@map("customers")
+}
+
+model CustomerVariantPrice {
+  id          String   @id @default(cuid())
+  customerId  String
+  variantId   String
+  pricePaise  BigInt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  customer Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  variant  ItemVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, variantId])
+  @@map("customer_variant_prices")
+}
+
+model Supplier {
+  id           String   @id @default(cuid())
+  branchId     String
+  name         String
+  phone        String
+  email        String?
+  gstin        String?
+  address      String?
+  paymentTerms String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branch    Branch        @relation(fields: [branchId], references: [id])
+  variants  ItemVariant[]
+  purchases Purchase[]
+  returns   Return[]
+
+  @@unique([branchId, name])
+  @@map("suppliers")
+}
+
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  models Model[]
+  items  Item[]
+
+  @@map("brands")
+}
+
+model Model {
+  id        String   @id @default(cuid())
+  brandId   String?
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  brand Brand? @relation(fields: [brandId], references: [id])
+  items Item[]
+
+  @@unique([brandId, name])
+  @@map("models")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  items Item[]
+
+  @@map("categories")
+}
+
+model Item {
+  id            String   @id @default(cuid())
+  branchId      String
+  name          String
+  brandId       String
+  modelId       String?
+  categoryId    String
+  componentType String
+  hsnCode       String   @default("85177990")
+  gstPercent    Int      @default(18)
+  taxInclusive  Boolean  @default(false)
+  unit          String   @default("PCS")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  branch   Branch        @relation(fields: [branchId], references: [id])
+  brand    Brand         @relation(fields: [brandId], references: [id])
+  model    Model?        @relation(fields: [modelId], references: [id])
+  category Category      @relation(fields: [categoryId], references: [id])
+  variants ItemVariant[]
+
+  @@index([branchId, name])
+  @@index([branchId, brandId, categoryId])
+  @@map("items")
+}
+
+model ItemVariant {
+  id                  String   @id @default(cuid())
+  branchId            String
+  itemId              String
+  supplierId          String?
+  variantName         String
+  colour              String   @default("Standard")
+  qualityGrade        String   @default("Standard")
+  sku                 String
+  barcode             String?
+  purchasePricePaise  BigInt
+  retailPricePaise    BigInt
+  wholesalePricePaise BigInt
+  bulkPricePaise      BigInt
+  bulkMinQty          Int      @default(10)
+  rackLocation        String?
+  reorderLevel        Int      @default(5)
+  stockQty            Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  branch         Branch                 @relation(fields: [branchId], references: [id])
+  item           Item                   @relation(fields: [itemId], references: [id])
+  supplier       Supplier?              @relation(fields: [supplierId], references: [id])
+  stockMovements StockMovement[]
+  purchaseItems  PurchaseItem[]
+  saleItems      SaleItem[]
+  returnItems    ReturnItem[]
+  customPrices   CustomerVariantPrice[]
+
+  @@unique([branchId, sku])
+  @@unique([branchId, barcode])
+  @@index([branchId, isActive, stockQty])
+  @@index([branchId, supplierId])
+  @@map("item_variants")
+}
+
+model StockMovement {
+  id                String       @id @default(cuid())
+  branchId          String
+  variantId         String
+  movementType      MovementType
+  quantityDelta     Int
+  balanceAfter      Int
+  unitCostPaise     BigInt?
+  referenceType     String
+  referenceId       String
+  reason            String?
+  performedByUserId String
+  createdAt         DateTime     @default(now())
+
+  branch      Branch      @relation(fields: [branchId], references: [id])
+  variant     ItemVariant @relation(fields: [variantId], references: [id])
+  performedBy User        @relation(fields: [performedByUserId], references: [id])
+
+  @@index([branchId, variantId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("stock_movements")
+}
+
+model Purchase {
+  id               String   @id @default(cuid())
+  branchId         String
+  supplierId       String
+  supplierInvNo    String
+  purchaseDate     DateTime @default(now())
+  subtotalPaise    BigInt
+  gstPaise         BigInt
+  grandTotalPaise  BigInt
+  notes            String?
+  createdByUserId  String
+  createdAt        DateTime @default(now())
+
+  branch    Branch         @relation(fields: [branchId], references: [id])
+  supplier  Supplier       @relation(fields: [supplierId], references: [id])
+  createdBy User           @relation(fields: [createdByUserId], references: [id])
+  items     PurchaseItem[]
+
+  @@index([branchId, purchaseDate])
+  @@index([branchId, supplierId])
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id            String @id @default(cuid())
+  purchaseId    String
+  variantId     String
+  quantity      Int
+  unitCostPaise BigInt
+  gstPercent    Int
+  gstPaise      BigInt
+  lineTotalPaise BigInt
+
+  purchase    Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  variant     ItemVariant  @relation(fields: [variantId], references: [id])
+  returnItems ReturnItem[]
+
+  @@map("purchase_items")
+}
+
+model InvoiceSequence {
+  id            String   @id @default(cuid())
+  branchId      String
+  financialYear String
+  lastSeq       Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([branchId, financialYear])
+  @@map("invoice_sequences")
+}
+
+model Sale {
+  id               String      @id @default(cuid())
+  branchId         String
+  customerId       String
+  invoiceNumber    String
+  financialYear    String
+  idempotencyKey   String      @unique
+  pricingTier      PricingTier @default(RETAIL)
+  isInterState     Boolean     @default(false)
+  subtotalPaise    BigInt
+  discountPaise    BigInt      @default(0)
+  taxablePaise     BigInt
+  cgstPaise        BigInt      @default(0)
+  sgstPaise        BigInt      @default(0)
+  igstPaise        BigInt      @default(0)
+  grandTotalPaise  BigInt
+  paidPaise        BigInt      @default(0)
+  duePaise         BigInt      @default(0)
+  dueDate          DateTime?
+  status           SaleStatus  @default(COMPLETED)
+  notes            String?
+  lateFeePolicyMsg String?
+  syncedFromOffline Boolean    @default(false)
+  createdByUserId  String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  createdBy   User         @relation(fields: [createdByUserId], references: [id])
+  items       SaleItem[]
+  payments    Payment[]
+  lateFeeRuns LateFeeRun[]
+  returns     Return[]
+
+  @@unique([branchId, financialYear, invoiceNumber])
+  @@index([branchId, customerId, createdAt])
+  @@index([branchId, status, dueDate])
+  @@map("sales")
+}
+
+model SaleItem {
+  id               String @id @default(cuid())
+  saleId           String
+  variantId        String
+  itemNameSnapshot String
+  skuSnapshot      String
+  hsnSnapshot      String
+  quantity         Int
+  unitPricePaise   BigInt
+  unitCostPaise    BigInt
+  discountPaise    BigInt @default(0)
+  taxablePaise     BigInt
+  gstPercent       Int
+  cgstPaise        BigInt @default(0)
+  sgstPaise        BigInt @default(0)
+  igstPaise        BigInt @default(0)
+  lineTotalPaise   BigInt
+
+  sale        Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  variant     ItemVariant  @relation(fields: [variantId], references: [id])
+  returnItems ReturnItem[]
+
+  @@index([saleId])
+  @@index([variantId])
+  @@map("sale_items")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  branchId          String
+  customerId        String
+  saleId            String?
+  amountPaise       BigInt
+  paymentMode       PaymentMode
+  utrReference      String?
+  status            PaymentStatus @default(PENDING_VERIFICATION)
+  notes             String?
+  idempotencyKey    String        @unique
+  submittedByUserId String
+  verifiedByUserId  String?
+  verifiedAt        DateTime?
+  rejectedReason    String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  customer    Customer @relation(fields: [customerId], references: [id])
+  sale        Sale?    @relation(fields: [saleId], references: [id])
+  submittedBy User     @relation("PaymentSubmittedBy", fields: [submittedByUserId], references: [id])
+  verifiedBy  User?    @relation("PaymentVerifiedBy", fields: [verifiedByUserId], references: [id])
+
+  @@index([branchId, status, createdAt])
+  @@index([branchId, customerId, createdAt])
+  @@map("payments")
+}
+
+model LedgerEntry {
+  id                String          @id @default(cuid())
+  branchId          String
+  customerId        String
+  entryType         LedgerEntryType
+  debitPaise        BigInt          @default(0)
+  creditPaise       BigInt          @default(0)
+  balanceAfterPaise BigInt
+  referenceType     String
+  referenceId       String
+  description       String
+  idempotencyKey    String          @unique
+  createdAt         DateTime        @default(now())
+
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([branchId, customerId, createdAt])
+  @@map("ledger_entries")
+}
+
+model LateFeeRule {
+  id                String                 @id @default(cuid())
+  branchId          String                 @unique
+  enabled           Boolean                @default(false)
+  feeType           LateFeeType            @default(PERCENT_PER_DAY)
+  rateBps           Int                    @default(5) // 5 bps = 0.05% per day
+  flatFeePaise      BigInt                 @default(0)
+  gracePeriodDays   Int                    @default(7)
+  maxCapPercentBps  Int                    @default(1000) // 1000 bps = 10%
+  maxCapPaise       BigInt                 @default(0)
+  calculationMode   LateFeeCalculationMode @default(SIMPLE)
+  startDate         DateTime?
+  stopDate          DateTime?
+  updatedAt         DateTime               @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@map("late_fee_rules")
+}
+
+model LateFeeRun {
+  id            String   @id @default(cuid())
+  branchId      String
+  saleId        String
+  periodKey     String // e.g., 2026-12-14
+  feePaise      BigInt
+  ledgerEntryId String
+  createdAt     DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id])
+  sale   Sale   @relation(fields: [saleId], references: [id])
+
+  @@unique([branchId, saleId, periodKey])
+  @@map("late_fee_runs")
+}
+
+model Return {
+  id              String           @id @default(cuid())
+  branchId        String
+  returnType      ReturnType
+  saleId          String?
+  customerId      String?
+  supplierId      String?
+  settlement      ReturnSettlement @default(CREDIT_NOTE)
+  totalPaise      BigInt
+  notes           String?
+  createdByUserId String
+  createdAt       DateTime         @default(now())
+
+  branch    Branch       @relation(fields: [branchId], references: [id])
+  sale      Sale?        @relation(fields: [saleId], references: [id])
+  customer  Customer?    @relation(fields: [customerId], references: [id])
+  supplier  Supplier?    @relation(fields: [supplierId], references: [id])
+  createdBy User         @relation(fields: [createdByUserId], references: [id])
+  items     ReturnItem[]
+
+  @@index([branchId, returnType, createdAt])
+  @@map("returns")
+}
+
+model ReturnItem {
+  id             String            @id @default(cuid())
+  returnId       String
+  variantId      String
+  saleItemId     String?
+  purchaseItemId String?
+  quantity       Int
+  unitPricePaise BigInt
+  lineTotalPaise BigInt
+  disposition    ReturnDisposition @default(RESTOCK)
+
+  returnRecord Return        @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  variant      ItemVariant   @relation(fields: [variantId], references: [id])
+  saleItem     SaleItem?     @relation(fields: [saleItemId], references: [id])
+  purchaseItem PurchaseItem? @relation(fields: [purchaseItemId], references: [id])
+
+  @@map("return_items")
+}
+
+model Notification {
+  id          String                @id @default(cuid())
+  branchId    String
+  userId      String?
+  customerId  String?
+  eventType   NotificationEventType
+  channel     NotificationChannel
+  title       String
+  message     String
+  actionUrl   String?
+  isRead      Boolean               @default(false)
+  status      String                @default("SENT")
+  cooldownKey String?
+  createdAt   DateTime              @default(now())
+
+  branch   Branch    @relation(fields: [branchId], references: [id])
+  user     User?     @relation(fields: [userId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+
+  @@index([branchId, userId, isRead])
+  @@index([branchId, customerId, eventType, createdAt])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("push_subscriptions")
+}
+
+model Announcement {
+  id              String   @id @default(cuid())
+  branchId        String
+  title           String
+  message         String
+  isOffer         Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  branch    Branch @relation(fields: [branchId], references: [id])
+  createdBy User   @relation(fields: [createdByUserId], references: [id])
+
+  @@index([branchId, isActive, createdAt])
+  @@map("announcements")
+}
+
+model ImportJob {
+  id              String       @id @default(cuid())
+  branchId        String
+  fileName        String
+  totalRows       Int
+  successRows     Int
+  errorRows       Int
+  status          ImportStatus
+  errorReportJson Json?
+  createdByUserId String
+  createdAt       DateTime     @default(now())
+
+  branch    Branch @relation(fields: [branchId], references: [id])
+  createdBy User   @relation(fields: [createdByUserId], references: [id])
+
+  @@index([branchId, createdAt])
+  @@map("import_jobs")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  branchId     String
+  actorUserId  String?
+  action       String
+  entityType   String
+  entityId     String
+  metadataJson Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id])
+  actor  User?  @relation(fields: [actorUserId], references: [id])
+
+  @@index([branchId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model Setting {
+  id                 String   @id @default(cuid())
+  branchId           String   @unique
+  shopName           String
+  shopTagline        String?
+  shopPhone          String
+  shopAddress        String
+  shopGstin          String?
+  stateCode          String   @default("09")
+  invoicePrefix      String   @default("INV")
+  invoiceFooter      String?
+  upiVpa             String
+  upiPayeeName       String
+  bankDetails        String?
+  paymentNotes       String?
+  allowNegativeStock Boolean  @default(false)
+  creditLimitMode    String   @default("WARN") // WARN | BLOCK
+  defaultDueDays     Int      @default(15)
+  updatedAt          DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@map("settings")
+}
+
+model RealtimeEvent {
+  id          Int      @id @default(autoincrement())
+  branchId    String
+  customerId  String?
+  eventType   String
+  payloadJson Json
+  createdAt   DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@index([branchId, id])
+  @@map("realtime_events")
+}
