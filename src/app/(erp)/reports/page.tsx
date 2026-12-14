@@ -54,14 +54,69 @@ interface ReportPayload {
   returns: Array<{ id: string; returnType: string; partyName: string; settlement: string; totalPaise: number; createdAt: string }>;
 }
 
+interface ConsolidatedPayload {
+  totals: {
+    branchCount: number;
+    billCount: number;
+    revenuePaise: number;
+    gstPaise: number;
+    purchasePaise: number;
+    verifiedPaymentsPaise: number;
+    outstandingDuesPaise: number;
+    activeSkuCount: number;
+    totalStockUnits: number;
+    stockValuePaise?: number;
+    grossProfitPaise?: number;
+  };
+  branches: Array<{
+    branchId: string;
+    code: string;
+    name: string;
+    billCount: number;
+    revenuePaise: number;
+    gstPaise: number;
+    outstandingDuesPaise: number;
+    totalStockUnits: number;
+    stockValuePaise?: number;
+    grossProfitPaise?: number;
+  }>;
+}
+
+interface ForecastPayload {
+  lookbackDays: number;
+  criticalCount: number;
+  reorderSoonCount: number;
+  totalSuggestedUnits: number;
+  rows: Array<{
+    variantId: string;
+    sku: string;
+    name: string;
+    brand: string;
+    supplierName: string;
+    stockQty: number;
+    reorderLevel: number;
+    soldInWindow: number;
+    dailyVelocity: number;
+    projected30DayDemand: number;
+    daysOfStockLeft: number | null;
+    suggestedReorderQty: number;
+    estimatedReorderCostPaise?: number;
+    urgency: "CRITICAL" | "REORDER_SOON" | "HEALTHY" | "NO_DEMAND";
+  }>;
+}
+
 export default function ReportsPage() {
   const [from, setFrom] = useState(() =>
     new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
   );
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [report, setReport] = useState<ReportPayload | null>(null);
+  const [consolidated, setConsolidated] = useState<ConsolidatedPayload | null>(null);
+  const [forecast, setForecast] = useState<ForecastPayload | null>(null);
   const [forbiddenMsg, setForbiddenMsg] = useState<string | null>(null);
-  const [tab, setTab] = useState<"sales" | "gst" | "velocity" | "dues" | "ledger-ops">("sales");
+  const [tab, setTab] = useState<
+    "sales" | "gst" | "velocity" | "forecast" | "branches" | "dues" | "ledger-ops"
+  >("sales");
 
   const loadReport = useCallback(async () => {
     setForbiddenMsg(null);
@@ -72,6 +127,12 @@ export default function ReportsPage() {
     }
     if (res.ok) {
       setReport(await res.json());
+      const [cRes, fRes] = await Promise.all([
+        fetch(`/api/branches/consolidated?from=${from}&to=${to}`),
+        fetch("/api/inventory/forecast?days=90"),
+      ]);
+      if (cRes.ok) setConsolidated(await cRes.json());
+      if (fRes.ok) setForecast(await fRes.json());
     }
   }, [from, to]);
 
@@ -112,6 +173,12 @@ export default function ReportsPage() {
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
               <Download className="h-4 w-4" /> Export Tally XML (.xml)
+            </a>
+            <a
+              href={`/api/reports/gstr1-json?from=${from}&to=${to}`}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+            >
+              <Download className="h-4 w-4" /> Export GSTR-1 (.json)
             </a>
           </div>
         </div>
@@ -197,6 +264,8 @@ export default function ReportsPage() {
                 { id: "sales", label: "Sales Breakdown" },
                 { id: "gst", label: "GST Summary" },
                 { id: "velocity", label: "Fast / Slow / Dead Stock" },
+                { id: "forecast", label: "90-Day Forecast & Reorder" },
+                { id: "branches", label: "Multi-Branch Consolidation" },
                 { id: "dues", label: "Dues & Ageing" },
                 { id: "ledger-ops", label: "Purchases / Payments / Returns" },
               ].map((t) => (
@@ -335,6 +404,147 @@ export default function ReportsPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {tab === "forecast" && forecast && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 dark:border-red-900 dark:bg-red-950/30">
+                    <span className="text-xs font-semibold text-red-700">Critical Stockout (&le;7d)</span>
+                    <p className="tabular-nums text-xl font-bold text-red-800">{forecast.criticalCount}</p>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+                    <span className="text-xs font-semibold text-amber-700">Reorder Soon (&le;15d)</span>
+                    <p className="tabular-nums text-xl font-bold text-amber-800">{forecast.reorderSoonCount}</p>
+                  </div>
+                  <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <span className="text-xs text-slate-500">Suggested 30d Order Units</span>
+                    <p className="tabular-nums text-xl font-bold text-blue-700">{forecast.totalSuggestedUnits}</p>
+                  </div>
+                </div>
+                <div className="overflow-x-auto rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <h3 className="mb-2 text-sm font-bold">
+                    Predictive Demand Forecast ({forecast.lookbackDays}-Day Moving Average)
+                  </h3>
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th className="p-2">SKU / Item</th>
+                        <th className="p-2 text-right">Stock</th>
+                        <th className="p-2 text-right">Sold ({forecast.lookbackDays}d)</th>
+                        <th className="p-2 text-right">Daily Avg</th>
+                        <th className="p-2 text-right">Days Left</th>
+                        <th className="p-2 text-right">Suggested Order</th>
+                        <th className="p-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {forecast.rows.slice(0, 40).map((r) => (
+                        <tr key={r.variantId}>
+                          <td className="p-2">
+                            <span className="font-bold text-blue-700">{r.sku}</span> — {r.name}
+                          </td>
+                          <td className="tabular-nums p-2 text-right">{r.stockQty}</td>
+                          <td className="tabular-nums p-2 text-right">{r.soldInWindow}</td>
+                          <td className="tabular-nums p-2 text-right">{r.dailyVelocity.toFixed(2)}</td>
+                          <td className="tabular-nums p-2 text-right">
+                            {r.daysOfStockLeft !== null ? `${r.daysOfStockLeft}d` : "-"}
+                          </td>
+                          <td className="tabular-nums p-2 text-right font-bold">{r.suggestedReorderQty}</td>
+                          <td className="p-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                r.urgency === "CRITICAL"
+                                  ? "bg-red-100 text-red-800"
+                                  : r.urgency === "REORDER_SOON"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-emerald-100 text-emerald-800"
+                              }`}
+                            >
+                              {r.urgency}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {tab === "branches" && consolidated && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <span className="text-xs text-slate-500">All Branches Revenue ({consolidated.totals.branchCount})</span>
+                    <p className="tabular-nums mt-1 text-xl font-bold">{inr(consolidated.totals.revenuePaise)}</p>
+                  </div>
+                  <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <span className="text-xs text-slate-500">Consolidated Dues</span>
+                    <p className="tabular-nums mt-1 text-xl font-bold text-amber-700">
+                      {inr(consolidated.totals.outstandingDuesPaise)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <span className="text-xs text-slate-500">Total Network Stock Units</span>
+                    <p className="tabular-nums mt-1 text-xl font-bold">{consolidated.totals.totalStockUnits}</p>
+                  </div>
+                  {consolidated.totals.grossProfitPaise !== undefined && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                      <span className="text-xs font-semibold text-emerald-800">Consolidated Gross Profit</span>
+                      <p className="tabular-nums mt-1 text-xl font-bold text-emerald-800">
+                        {inr(consolidated.totals.grossProfitPaise)}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <h3 className="mb-2 text-sm font-bold">Branch-Wise P&L, Stock & Dues Comparison</h3>
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b bg-slate-50 dark:bg-slate-800">
+                      <tr>
+                        <th className="p-2.5">Branch</th>
+                        <th className="p-2.5 text-right">Bills</th>
+                        <th className="p-2.5 text-right">Revenue</th>
+                        <th className="p-2.5 text-right">GST</th>
+                        <th className="p-2.5 text-right">Dues</th>
+                        <th className="p-2.5 text-right">Stock Units</th>
+                        {consolidated.totals.stockValuePaise !== undefined && (
+                          <th className="p-2.5 text-right">Stock Value</th>
+                        )}
+                        {consolidated.totals.grossProfitPaise !== undefined && (
+                          <th className="p-2.5 text-right">Gross Profit</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {consolidated.branches.map((b) => (
+                        <tr key={b.branchId}>
+                          <td className="p-2.5 font-bold">
+                            {b.code} — {b.name}
+                          </td>
+                          <td className="tabular-nums p-2.5 text-right">{b.billCount}</td>
+                          <td className="tabular-nums p-2.5 text-right font-bold">{inr(b.revenuePaise)}</td>
+                          <td className="tabular-nums p-2.5 text-right">{inr(b.gstPaise)}</td>
+                          <td className="tabular-nums p-2.5 text-right text-amber-700">
+                            {inr(b.outstandingDuesPaise)}
+                          </td>
+                          <td className="tabular-nums p-2.5 text-right">{b.totalStockUnits}</td>
+                          {b.stockValuePaise !== undefined && (
+                            <td className="tabular-nums p-2.5 text-right">{inr(b.stockValuePaise)}</td>
+                          )}
+                          {b.grossProfitPaise !== undefined && (
+                            <td className="tabular-nums p-2.5 text-right font-bold text-emerald-700">
+                              {inr(b.grossProfitPaise)}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 

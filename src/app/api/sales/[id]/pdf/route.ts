@@ -54,6 +54,8 @@ export async function GET(
       duePaise: sale.duePaise,
       lateFeePolicyMsg: sale.lateFeePolicyMsg,
       footerNote: setting?.invoiceFooter || null,
+      irn: sale.irn,
+      ackNo: sale.ackNo,
     });
 
     const safeFileName = sale.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, "_");

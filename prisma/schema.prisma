@@ -491,6 +491,10 @@ model Sale {
   status           SaleStatus  @default(COMPLETED)
   notes            String?
   lateFeePolicyMsg String?
+  irn              String?
+  ackNo            String?
+  ackDate          DateTime?
+  signedQrPayload  String?
   syncedFromOffline Boolean    @default(false)
   createdByUserId  String
   createdAt        DateTime    @default(now())

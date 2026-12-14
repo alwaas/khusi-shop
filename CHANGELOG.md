@@ -4,6 +4,14 @@ All notable changes to the **Khusi Mobile Accessories Shop — Inventory, Billin
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-14
+
+### Added
+- **Multi-Branch Consolidated Analytics:** `getConsolidatedBranchAnalytics` in `src/server/services/branch.service.ts` + `/api/branches/consolidated` + `Multi-Branch Consolidation` tab in `/reports` (revenue, GST, dues, stock units, and permission-gated profit/stock value across all branches).
+- **90-Day Predictive Demand Forecast:** `computeDemandForecast` & `getDemandForecastForBranch` in `src/server/services/forecast.service.ts` + `/api/inventory/forecast` + `90-Day Forecast & Reorder` tab in `/reports` with daily velocity, days of stock remaining, urgency tiers, and reorder suggestions.
+- **GSTR-1 JSON & Statutory NIC e-Invoice v1.1 Engine:** `src/server/services/gst-filing.service.ts` (`buildGstr1Json` for B2B/B2CS/HSN, `buildNicEinvoiceJson`, env-gated `submitToNicIrp`), Prisma migration `20261214130150_v1_2_einvoice_fields` (`irn`, `ackNo`, `ackDate`, `signedQrPayload` on `Sale`), Invoice PDF IRN display, `/api/reports/gstr1-json`, `/api/sales/[id]/einvoice`, and `/billing` e-Invoice JSON quick download.
+- **Verification:** `tests/unit/v12-forecast-and-gstfiling.test.ts` (4 tests), `INT-V12-01` in `tests/integration/v11.integration.test.ts`, and expanded `E2E-V11-01` in `tests/e2e/v11.e2e.spec.ts` (35/35 Vitest + 14/14 Playwright E2E passing).
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

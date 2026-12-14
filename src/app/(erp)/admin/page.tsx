@@ -80,7 +80,8 @@ export default function AdminPage() {
   const [adapters, setAdapters] = useState<{
     notificationAdapters: Array<{ id: string; name: string; enabled: boolean }>;
     paymentAdapters: Array<{ id: string; name: string; enabled: boolean }>;
-  }>({ notificationAdapters: [], paymentAdapters: [] });
+    einvoiceAdapters?: Array<{ id: string; name: string; enabled: boolean }>;
+  }>({ notificationAdapters: [], paymentAdapters: [], einvoiceAdapters: [] });
   const [msg, setMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -735,6 +736,18 @@ export default function AdminPage() {
               </h2>
               <div className="divide-y text-xs">
                 {adapters.paymentAdapters.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                    <span className="font-semibold">{a.name}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
+                    </span>
+                  </div>
+                ))}
+                {(adapters.einvoiceAdapters ?? []).map((a) => (
                   <div key={a.id} className="flex items-center justify-between py-2.5">
                     <span className="font-semibold">{a.name}</span>
                     <span

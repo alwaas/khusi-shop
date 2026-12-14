@@ -842,23 +842,30 @@ export default function BillingPage() {
                 <p className="mt-2 text-[11px] text-slate-500">{lastCreatedSale.lateFeePolicyMsg}</p>
               )}
 
-              <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <div className="mt-5 grid grid-cols-3 gap-2">
                 <a
                   href={`/api/sales/${lastCreatedSale.id}/pdf`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-2.5 py-2 text-xs font-semibold text-white hover:bg-blue-800"
                 >
                   <Download className="h-4 w-4" />
                   Invoice PDF
                 </a>
+                <a
+                  href={`/api/sales/${lastCreatedSale.id}/einvoice?download=1`}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  e-Invoice
+                </a>
                 <button
                   type="button"
                   onClick={() => window.open(`/api/sales/${lastCreatedSale.id}/pdf`, "_blank")}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold hover:bg-slate-50"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold hover:bg-slate-50"
                 >
                   <Printer className="h-4 w-4" />
-                  Print Bill
+                  Print
                 </button>
               </div>
 

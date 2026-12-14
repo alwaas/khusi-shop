@@ -37,8 +37,9 @@ test.describe("v1.1 Upgrade Features E2E Verification", () => {
     await page.getByRole("button", { name: /Integrations & Adapters/i }).click();
     await expect(page.getByText("Free UPI QR & Manual Verify")).toBeVisible();
     await expect(page.getByText("WhatsApp Business Cloud API")).toBeVisible();
+    await expect(page.getByText("GST IRP e-Invoice (NIC / GSP)")).toBeVisible();
 
-    // 3. Tally XML Export endpoint
+    // 3. Tally XML & GSTR-1 JSON Export + v1.2 Consolidated & Forecast Reports
     await page.goto(`${url}/reports`);
     const tallyHref = await page.getByRole("link", { name: /Export Tally XML/i }).getAttribute("href");
     expect(tallyHref).toBeTruthy();
@@ -48,5 +49,32 @@ test.describe("v1.1 Upgrade Features E2E Verification", () => {
     const xmlBody = await tallyRes.text();
     expect(xmlBody).toContain("<ENVELOPE>");
     expect(xmlBody).toContain("<VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>");
+
+    const gstr1Href = await page.getByRole("link", { name: /Export GSTR-1/i }).getAttribute("href");
+    expect(gstr1Href).toBeTruthy();
+    const gstr1Res = await page.request.get(`${url}${gstr1Href}`);
+    expect(gstr1Res.status()).toBe(200);
+    const gstr1Json = await gstr1Res.json();
+    expect(gstr1Json.version).toBe("GST3.1.6");
+    expect(Array.isArray(gstr1Json.b2cs)).toBe(true);
+    expect(Array.isArray(gstr1Json.hsn.data)).toBe(true);
+
+    await page.getByRole("button", { name: /90-Day Forecast & Reorder/i }).click();
+    await expect(page.getByText(/Predictive Demand Forecast/i)).toBeVisible();
+
+    await page.getByRole("button", { name: /Multi-Branch Consolidation/i }).click();
+    await expect(page.getByText(/Branch-Wise P&L, Stock & Dues Comparison/i)).toBeVisible();
+
+    // 4. e-Invoice v1.1 JSON download & disabled-by-default IRP submission guard
+    const salesRes = await page.request.get(`${url}/api/sales?pageSize=1`);
+    const salesJson = await salesRes.json();
+    const firstSaleId = salesJson.data[0].id as string;
+    const einvGet = await page.request.get(`${url}/api/sales/${firstSaleId}/einvoice?download=1`);
+    expect(einvGet.status()).toBe(200);
+    const einvPayload = await einvGet.json();
+    expect(einvPayload.Version).toBe("1.1");
+
+    const einvPost = await page.request.post(`${url}/api/sales/${firstSaleId}/einvoice`);
+    expect(einvPost.status()).toBe(501);
   });
 });

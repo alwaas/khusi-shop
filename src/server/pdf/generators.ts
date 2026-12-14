@@ -52,6 +52,8 @@ export async function generateInvoicePdf(params: {
   duePaise: bigint;
   lateFeePolicyMsg: string | null;
   footerNote: string | null;
+  irn?: string | null;
+  ackNo?: string | null;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595.28, 841.89]); // A4
@@ -160,8 +162,14 @@ export async function generateInvoicePdf(params: {
     color: params.duePaise > 0n ? rgb(0.72, 0.11, 0.11) : rgb(0.08, 0.5, 0.24),
   });
 
-  // Late fee notice & footer
+  // Late fee notice, optional IRN & footer
   let fy = 95;
+  if (params.irn) {
+    page.drawText(
+      asciiSafe(`IRN: ${params.irn}${params.ackNo ? ` | Ack: ${params.ackNo}` : ""}`),
+      { x: left, y: fy + 14, size: 7.5, font: bold, color: rgb(0.11, 0.25, 0.65) }
+    );
+  }
   if (params.lateFeePolicyMsg) {
     page.drawText(asciiSafe(params.lateFeePolicyMsg), { x: left, y: fy, size: 8, font: bold, color: rgb(0.55, 0.25, 0.05) });
     fy -= 14;

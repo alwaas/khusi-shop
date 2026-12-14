@@ -12,7 +12,12 @@ const TEST_DB_URL = vi.hoisted(() => {
 });
 
 import { prisma } from "@/server/db";
-import { createBranch, transferStockBetweenBranches } from "@/server/services/branch.service";
+import {
+  createBranch,
+  getConsolidatedBranchAnalytics,
+  transferStockBetweenBranches,
+} from "@/server/services/branch.service";
+import { getDemandForecastForBranch } from "@/server/services/forecast.service";
 import { reconcileVariantStock } from "@/server/services/inventory.service";
 import { DEFAULT_ROLE_PERMISSIONS, type AuthUser } from "@/server/rbac";
 
@@ -112,5 +117,40 @@ describe("INT-V11-BRANCH-01: Multi-Branch Creation & Atomic Inter-Branch Stock T
         ownerActor
       )
     ).rejects.toThrow(/Insufficient stock/);
+  });
+
+  it("INT-V12-01: Aggregates multi-branch P&L/stock & gates forecast purchase cost by role", async () => {
+    const consolidated = await getConsolidatedBranchAnalytics(ownerActor, {
+      from: new Date(Date.now() - 365 * 86_400_000),
+      to: new Date(),
+    });
+    expect(consolidated.totals.branchCount).toBeGreaterThanOrEqual(2);
+    expect(consolidated.totals.grossProfitPaise).toBeDefined();
+
+    const staffUser = await prisma.user.findUniqueOrThrow({
+      where: { email: "staff@khusishop.local" },
+    });
+    const staffActor: AuthUser = {
+      id: staffUser.id,
+      branchId: staffUser.branchId,
+      roleCode: "STAFF",
+      customerId: null,
+      name: staffUser.name,
+      email: staffUser.email,
+      permissions: DEFAULT_ROLE_PERMISSIONS.STAFF,
+    };
+
+    await expect(
+      getConsolidatedBranchAnalytics(staffActor, {
+        from: new Date(Date.now() - 30 * 86_400_000),
+        to: new Date(),
+      })
+    ).rejects.toThrow(/Not authorized/);
+
+    const ownerForecast = await getDemandForecastForBranch(ownerActor, 90);
+    const staffForecast = await getDemandForecastForBranch(staffActor, 90);
+    expect(ownerForecast.rows.length).toBeGreaterThan(0);
+    expect(ownerForecast.rows[0]!.estimatedReorderCostPaise).toBeDefined();
+    expect(staffForecast.rows[0]!.estimatedReorderCostPaise).toBeUndefined();
   });
 });

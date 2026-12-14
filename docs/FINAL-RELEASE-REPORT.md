@@ -1,4 +1,4 @@
-# FINAL RELEASE REPORT — v1.1.0
+# FINAL RELEASE REPORT — v1.2.0
 **Project:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP  
 **Release Date:** 2026-12-14  
 **Verified Completion Score:** **98.8%**  
@@ -15,19 +15,19 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 4. **Fast Counter Billing & Offline Queue (`/billing`, `/api/sales`):** Barcode scanner (`F2`), automatic Retail/Wholesale/Bulk/Customer-Specific pricing, `decimal.js` + integer-paise CGST/SGST/IGST, FY-safe sequential invoice numbers, GST Invoice PDFs, and IndexedDB offline billing queue with idempotent sync.
 5. **Customer Udhaar Khata & Portal (`/customers`, `/customers/[id]`, `/portal`):** Running balances, credit limits, ageing (`0-7`, `8-30`, `30+` days), Ledger PDF statements, and strictly isolated customer portal.
 6. **Payments & Conservative Late-Fee Engine (`/payments`, `/admin`, `/api/late-fees/*`):** Free UPI deep links + QR, 2-step UTR verification (`PENDING_VERIFICATION` -> `VERIFIED`), env-gated `Razorpay`/`Cashfree` adapters with timing-safe HMAC-SHA256 webhooks (`/api/webhooks/payment`), and idempotent `node-cron` late-fee engine (`0.05%/day` simple, 7-day grace, 10% cap).
-7. **Returns, Low Stock, Analytics & Tally XML (`/returns`, `/reports`, `/notifications`):** Partial/full returns (Restock vs Damaged, Credit Note vs Refund), Green/Amber/Red supplier purchase lists (PDF/Excel/WhatsApp), gated Profit & Margin reports (`VIEW_PROFIT`), GST HSN summary, fast/slow/dead stock, Tally Prime XML voucher export (`/api/reports/tally-xml`), and `wa.me` + In-App + Web Push + env-gated WhatsApp Cloud/SMS adapters.
-8. **Multi-Branch Operations & Stock Transfers (`/admin`, `/api/branches/*`):** Branch provisioning with isolated settings, late-fee rules, and walk-in customer, session branch switching (`/api/branches/switch`), and atomic row-locked inter-branch stock transfers (`/api/branches/transfers`).
+7. **Returns, Low Stock, Analytics, Tally XML & GSTR-1 (`/returns`, `/reports`, `/notifications`):** Partial/full returns (Restock vs Damaged, Credit Note vs Refund), Green/Amber/Red supplier purchase lists (PDF/Excel/WhatsApp), gated Profit & Margin reports (`VIEW_PROFIT`), GST HSN summary, 90-day predictive demand forecasting & reorder planner (`/api/inventory/forecast`), Tally Prime XML voucher export (`/api/reports/tally-xml`), GSTR-1 JSON export (`/api/reports/gstr1-json`), statutory NIC e-Invoice v1.1 JSON + IRN invoice PDF support (`/api/sales/[id]/einvoice`), and `wa.me` + In-App + Web Push + env-gated WhatsApp Cloud/SMS adapters.
+8. **Multi-Branch Operations, Transfers & Consolidated P&L (`/admin`, `/reports`, `/api/branches/*`):** Branch provisioning with isolated settings, late-fee rules, and walk-in customer, session branch switching (`/api/branches/switch`), atomic row-locked inter-branch stock transfers (`/api/branches/transfers`), and executive cross-branch consolidated P&L, stock value, and dues rollup (`/api/branches/consolidated`).
 
 ## 3. Verified Completion Score Breakdown
 
 | Area | Weight | Verified Score | Evidence |
 |---|---:|---:|---|
-| Requirements coverage | 5% | 5.0% | `docs/01-requirements.md`, all 13 modules + NFRs + v1.1 features mapped |
+| Requirements coverage | 5% | 5.0% | `docs/01-requirements.md`, all 13 modules + NFRs + v1.1/v1.2 features mapped |
 | Architecture and database design | 5% | 5.0% | `docs/02-design.md`, `openapi.yaml`, `prisma/schema.prisma` (33 tables) |
-| Backend and business logic | 20% | 20.0% | All REST, SSE, PDF, Excel, Tally XML, Multi-Branch, Cron & Adapter services |
+| Backend and business logic | 20% | 20.0% | All REST, SSE, PDF, Excel, Tally XML, GSTR-1/e-Invoice, Forecast, Multi-Branch, Cron & Adapter services |
 | Frontend and UX | 15% | 15.0% | All 11 ERP pages + Portal + Login verified in Desktop & Mobile |
 | Inventory, billing & ledger correctness | 15% | 15.0% | `0` stock mismatches, `0` ledger mismatches, concurrency & idempotency verified |
-| Testing and QA | 15% | 14.5% | 30/30 Vitest + 14/14 Playwright Chromium Desktop/Mobile (`-0.5%` Firefox/WebKit absent) |
+| Testing and QA | 15% | 14.5% | 35/35 Vitest + 14/14 Playwright Chromium Desktop/Mobile (`-0.5%` Firefox/WebKit absent) |
 | Security and permissions | 10% | 9.8% | 6/6 OWASP probes passed; `-0.2%` upstream transitive `pnpm audit` advisories |
 | Deployment and DevOps | 7% | 6.5% | Compose/Caddy/CI/Backup-Restore verified (`-0.5%` local Docker CLI absent, `BLK-001`) |
 | Documentation and handover | 5% | 5.0% | `README.md`, `docs/01`–`13`, Hinglish guides, UAT & maintenance checklists |
@@ -35,8 +35,8 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 | **TOTAL** | **100%** | **98.8%** | **Exceeds 98% release target; 0 Critical/High open defects** |
 
 ## 4. Test, Coverage & Audit Summary
-- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run build` (`53/53` routes compiled).
-- **Unit & Integration (`pnpm run test:coverage`):** **30 / 30 passed** across 6 test suites (including `branch.service.ts` 92.40% and `tally.service.ts` 93.33% line coverage alongside v1.0 critical modules).
+- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run build` (`56/56` routes compiled).
+- **Unit & Integration (`pnpm run test:coverage`):** **35 / 35 passed** across 7 test suites (`forecast.service.ts` 100%, `branch.service.ts` 94.23%, `gst-filing.service.ts` 92.62%, `tally.service.ts` 93.33% alongside v1.0 critical modules).
 - **Playwright E2E (`pnpm run test:e2e`):** **14 / 14 passed** across `chromium-desktop` and `chromium-mobile` (`Pixel 5`).
 - **Load Test (`pnpm run test:load`):** Stage 20 users = `0` errors, `109.59` RPS, p95 `261.27 ms`; Stage 50 users = `0` errors, `122.54` RPS, p95 `480.28 ms`.
 - **Security Audit:** 6/6 OWASP probes passed. `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.

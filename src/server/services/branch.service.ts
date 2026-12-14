@@ -1,7 +1,7 @@
 import { MovementType, PricingTier } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
-import { type AuthUser } from "../rbac";
+import { hasPermission, PERMISSIONS, type AuthUser } from "../rbac";
 import { applyStockMovementTx } from "./inventory.service";
 import { writeAuditLog } from "../audit";
 
@@ -283,4 +283,144 @@ export async function transferStockBetweenBranches(
       },
     });
   });
+}
+
+export interface ConsolidatedBranchRow {
+  branchId: string;
+  code: string;
+  name: string;
+  billCount: number;
+  revenuePaise: bigint;
+  gstPaise: bigint;
+  purchasePaise: bigint;
+  verifiedPaymentsPaise: bigint;
+  outstandingDuesPaise: bigint;
+  activeSkuCount: number;
+  totalStockUnits: number;
+  stockValuePaise?: bigint;
+  grossProfitPaise?: bigint;
+}
+
+/**
+ * Aggregates sales, GST, collections, dues, inventory volume, and (if authorized)
+ * stock valuation & gross profit across all active shop branches.
+ */
+export async function getConsolidatedBranchAnalytics(
+  actor: AuthUser,
+  range: { from: Date; to: Date }
+) {
+  if (!hasPermission(actor, PERMISSIONS.VIEW_REPORTS)) {
+    throw new AppError(403, "FORBIDDEN", "Not authorized to view consolidated branch reports");
+  }
+  const canViewProfit = hasPermission(actor, PERMISSIONS.VIEW_PROFIT);
+  const canViewCost = hasPermission(actor, PERMISSIONS.VIEW_PURCHASE_COST);
+
+  const branches = await prisma.branch.findMany({
+    where: { isActive: true },
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+  });
+
+  const [sales, purchases, payments, customers, variants] = await Promise.all([
+    prisma.sale.findMany({
+      where: { status: { not: "VOID" }, createdAt: { gte: range.from, lte: range.to } },
+      include: { items: { select: { taxablePaise: true, unitCostPaise: true, quantity: true } } },
+    }),
+    prisma.purchase.findMany({
+      where: { purchaseDate: { gte: range.from, lte: range.to } },
+      select: { branchId: true, grandTotalPaise: true },
+    }),
+    prisma.payment.findMany({
+      where: { status: "VERIFIED", createdAt: { gte: range.from, lte: range.to } },
+      select: { branchId: true, amountPaise: true },
+    }),
+    prisma.customer.findMany({
+      where: { isWalkIn: false, currentBalancePaise: { gt: 0n } },
+      select: { branchId: true, currentBalancePaise: true },
+    }),
+    prisma.itemVariant.findMany({
+      where: { isActive: true },
+      select: { branchId: true, stockQty: true, purchasePricePaise: true },
+    }),
+  ]);
+
+  const branchMap = new Map<string, ConsolidatedBranchRow>();
+  for (const b of branches) {
+    branchMap.set(b.id, {
+      branchId: b.id,
+      code: b.code,
+      name: b.name,
+      billCount: 0,
+      revenuePaise: 0n,
+      gstPaise: 0n,
+      purchasePaise: 0n,
+      verifiedPaymentsPaise: 0n,
+      outstandingDuesPaise: 0n,
+      activeSkuCount: 0,
+      totalStockUnits: 0,
+      ...(canViewCost ? { stockValuePaise: 0n } : {}),
+      ...(canViewProfit ? { grossProfitPaise: 0n } : {}),
+    });
+  }
+
+  for (const s of sales) {
+    const row = branchMap.get(s.branchId);
+    if (!row) continue;
+    row.billCount += 1;
+    row.revenuePaise += s.grandTotalPaise;
+    row.gstPaise += s.cgstPaise + s.sgstPaise + s.igstPaise;
+    if (canViewProfit) {
+      let saleCost = 0n;
+      for (const li of s.items) {
+        saleCost += li.unitCostPaise * BigInt(li.quantity);
+      }
+      row.grossProfitPaise = (row.grossProfitPaise ?? 0n) + (s.taxablePaise - saleCost);
+    }
+  }
+
+  for (const p of purchases) {
+    const row = branchMap.get(p.branchId);
+    if (row) row.purchasePaise += p.grandTotalPaise;
+  }
+
+  for (const pay of payments) {
+    const row = branchMap.get(pay.branchId);
+    if (row) row.verifiedPaymentsPaise += pay.amountPaise;
+  }
+
+  for (const c of customers) {
+    const row = branchMap.get(c.branchId);
+    if (row) row.outstandingDuesPaise += c.currentBalancePaise;
+  }
+
+  for (const v of variants) {
+    const row = branchMap.get(v.branchId);
+    if (!row) continue;
+    row.activeSkuCount += 1;
+    row.totalStockUnits += v.stockQty;
+    if (canViewCost) {
+      row.stockValuePaise =
+        (row.stockValuePaise ?? 0n) + BigInt(Math.max(0, v.stockQty)) * v.purchasePricePaise;
+    }
+  }
+
+  const branchRows = Array.from(branchMap.values());
+  const totals = {
+    branchCount: branchRows.length,
+    billCount: branchRows.reduce((a, r) => a + r.billCount, 0),
+    revenuePaise: branchRows.reduce((a, r) => a + r.revenuePaise, 0n),
+    gstPaise: branchRows.reduce((a, r) => a + r.gstPaise, 0n),
+    purchasePaise: branchRows.reduce((a, r) => a + r.purchasePaise, 0n),
+    verifiedPaymentsPaise: branchRows.reduce((a, r) => a + r.verifiedPaymentsPaise, 0n),
+    outstandingDuesPaise: branchRows.reduce((a, r) => a + r.outstandingDuesPaise, 0n),
+    activeSkuCount: branchRows.reduce((a, r) => a + r.activeSkuCount, 0),
+    totalStockUnits: branchRows.reduce((a, r) => a + r.totalStockUnits, 0),
+    ...(canViewCost
+      ? { stockValuePaise: branchRows.reduce((a, r) => a + (r.stockValuePaise ?? 0n), 0n) }
+      : {}),
+    ...(canViewProfit
+      ? { grossProfitPaise: branchRows.reduce((a, r) => a + (r.grossProfitPaise ?? 0n), 0n) }
+      : {}),
+  };
+
+  return { totals, branches: branchRows };
 }

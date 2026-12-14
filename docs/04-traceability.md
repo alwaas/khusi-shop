@@ -19,3 +19,6 @@
 | V11-BR-001..003 | Multi-Branch & Transfers | `src/server/services/branch.service.ts`, `src/app/api/branches/**` | `/admin`, `/api/branches/*` | `INT-V11-01`, `E2E-V11-01` | VERIFIED |
 | V11-TALLY-001 | Tally Prime XML Export | `src/server/services/tally.service.ts`, `src/app/api/reports/tally-xml` | `/reports`, `/api/reports/tally-xml` | `UNIT-TALLY-01`, `E2E-V11-01` | VERIFIED |
 | V11-ADP-001..002 | Paid Adapters & Webhooks | `src/server/adapters/payment.ts`, `notification.ts`, `src/app/api/webhooks/payment` | `/admin`, `/api/admin/adapters`, `/api/webhooks/payment` | `UNIT-V11-PAY-01`, `UNIT-V11-NTF-01`, `E2E-V11-01` | VERIFIED |
+| V12-CON-001 | Consolidated Multi-Branch P&L | `src/server/services/branch.service.ts` | `/reports`, `/api/branches/consolidated` | `INT-V12-01`, `E2E-V11-01` | VERIFIED |
+| V12-FCT-001 | 90-Day Demand Forecast | `src/server/services/forecast.service.ts` | `/reports`, `/api/inventory/forecast` | `UNIT-V12-01`, `INT-V12-01`, `E2E-V11-01` | VERIFIED |
+| V12-GST-001..002 | GSTR-1 JSON & NIC e-Invoice | `src/server/services/gst-filing.service.ts`, `pdf/generators.ts` | `/reports`, `/billing`, `/api/reports/gstr1-json`, `/api/sales/[id]/einvoice` | `UNIT-V12-02`, `E2E-V11-01` | VERIFIED |
