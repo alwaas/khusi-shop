@@ -367,3 +367,68 @@ export async function submitToNicIrp(payload: ReturnType<typeof buildNicEinvoice
     signedQrPayload: data.SignedQRCode ?? "",
   };
 }
+
+/**
+ * Generates NIC GST E-Way Bill Portal JSON (version 1.0.0823) for wholesale/inter-state dispatches.
+ */
+export function buildEwayBillJson(params: {
+  seller: SellerProfileInput;
+  sale: GstSaleInput;
+  vehicleNo?: string;
+  transMode?: "1" | "2" | "3" | "4";
+  distanceKm?: number;
+}) {
+  const fromState = Number.parseInt(params.seller.stateCode || "09", 10) || 9;
+  const toState = Number.parseInt(params.sale.customerStateCode || "09", 10) || 9;
+
+  return {
+    version: "1.0.0823",
+    billLists: [
+      {
+        userGstin: params.seller.shopGstin || "09AABCK0000A1Z5",
+        supplyType: "O",
+        subSupplyType: "1",
+        docType: "INV",
+        docNo: params.sale.invoiceNumber,
+        docDate: formatNicDate(params.sale.createdAt),
+        fromGstin: params.seller.shopGstin || "09AABCK0000A1Z5",
+        fromTrdName: params.seller.shopName,
+        fromAddr1: params.seller.shopAddress || "Main Market",
+        fromPlace: "Lucknow",
+        fromPincode: 226001,
+        fromStateCode: fromState,
+        actualFromStateCode: fromState,
+        toGstin: params.sale.customerGstin?.trim().toUpperCase() || "URP",
+        toTrdName: params.sale.customerName,
+        toAddr1: params.sale.customerAddress || "Local Counter",
+        toPlace: "India",
+        toPincode: 226001,
+        toStateCode: toState,
+        actualToStateCode: toState,
+        totalValue: rupeesNum(params.sale.taxablePaise),
+        cgstValue: rupeesNum(params.sale.cgstPaise),
+        sgstValue: rupeesNum(params.sale.sgstPaise),
+        igstValue: rupeesNum(params.sale.igstPaise),
+        cessValue: 0,
+        totInvValue: rupeesNum(params.sale.grandTotalPaise),
+        transMode: params.transMode || "1",
+        transDistance: String(Math.max(1, params.distanceKm ?? 15)),
+        vehicleNo: (params.vehicleNo || "").toUpperCase(),
+        vehicleType: "R",
+        itemList: params.sale.items.map((item, idx) => ({
+          itemNo: idx + 1,
+          productName: item.itemNameSnapshot,
+          productDesc: item.itemNameSnapshot,
+          hsnCode: Number.parseInt(item.hsnSnapshot || "8517", 10) || 8517,
+          quantity: item.quantity,
+          qtyUnit: "PCS",
+          taxableAmount: rupeesNum(item.taxablePaise),
+          cgstRate: params.sale.isInterState ? 0 : item.gstPercent / 2,
+          sgstRate: params.sale.isInterState ? 0 : item.gstPercent / 2,
+          igstRate: params.sale.isInterState ? item.gstPercent : 0,
+          cessRate: 0,
+        })),
+      },
+    ],
+  };
+}

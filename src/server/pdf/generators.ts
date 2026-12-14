@@ -356,3 +356,131 @@ export async function generateBarcodeLabelsPdf(
 
   return doc.save();
 }
+
+/**
+ * Generates a compact 80mm (226.77pt wide) thermal POS receipt PDF for shop counters.
+ */
+export async function generateThermalReceiptPdf(params: {
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopGstin: string | null;
+  upiVpa: string;
+  invoiceNumber: string;
+  createdAt: Date;
+  customerName: string;
+  customerPhone: string;
+  isInterState: boolean;
+  items: Array<{
+    itemNameSnapshot: string;
+    quantity: number;
+    unitPricePaise: bigint;
+    lineTotalPaise: bigint;
+  }>;
+  taxablePaise: bigint;
+  cgstPaise: bigint;
+  sgstPaise: bigint;
+  igstPaise: bigint;
+  grandTotalPaise: bigint;
+  paidPaise: bigint;
+  duePaise: bigint;
+  irn?: string | null;
+  footerNote?: string | null;
+}): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const width = 226.77; // 80mm thermal roll width
+  const height = Math.max(360, 250 + params.items.length * 24 + (params.irn ? 24 : 0));
+  const page = doc.addPage([width, height]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  let y = height - 20;
+  const left = 10;
+
+  page.drawText(asciiSafe(params.shopName.slice(0, 32)), { x: left, y, size: 10, font: bold });
+  y -= 11;
+  page.drawText(asciiSafe(params.shopAddress.slice(0, 42)), { x: left, y, size: 7, font });
+  y -= 10;
+  page.drawText(`Ph: ${params.shopPhone} | GSTIN: ${params.shopGstin || "N/A"}`.slice(0, 44), {
+    x: left,
+    y,
+    size: 7,
+    font,
+  });
+  y -= 10;
+  page.drawLine({ start: { x: left, y }, end: { x: width - 10, y }, thickness: 0.6 });
+  y -= 12;
+
+  page.drawText(`Bill: ${params.invoiceNumber}`, { x: left, y, size: 8, font: bold });
+  page.drawText(params.createdAt.toISOString().slice(0, 10), { x: 162, y, size: 7.5, font });
+  y -= 11;
+  page.drawText(asciiSafe(`To: ${params.customerName} (${params.customerPhone})`.slice(0, 40)), {
+    x: left,
+    y,
+    size: 7.5,
+    font,
+  });
+  y -= 10;
+  page.drawLine({ start: { x: left, y }, end: { x: width - 10, y }, thickness: 0.6 });
+  y -= 12;
+
+  page.drawText("Item", { x: left, y, size: 7.5, font: bold });
+  page.drawText("Qty", { x: 122, y, size: 7.5, font: bold });
+  page.drawText("Total", { x: 165, y, size: 7.5, font: bold });
+  y -= 11;
+
+  for (const item of params.items) {
+    page.drawText(asciiSafe(item.itemNameSnapshot.slice(0, 22)), { x: left, y, size: 7.5, font });
+    page.drawText(String(item.quantity), { x: 125, y, size: 7.5, font });
+    page.drawText(pdfMoney(item.lineTotalPaise), { x: 162, y, size: 7.5, font: bold });
+    y -= 10;
+    page.drawText(`@ ${pdfMoney(item.unitPricePaise)}`, {
+      x: left + 4,
+      y,
+      size: 6.5,
+      font,
+      color: rgb(0.35, 0.4, 0.48),
+    });
+    y -= 11;
+  }
+
+  page.drawLine({ start: { x: left, y }, end: { x: width - 10, y }, thickness: 0.6 });
+  y -= 12;
+
+  page.drawText(`Taxable: ${pdfMoney(params.taxablePaise)}`, { x: left, y, size: 7.5, font });
+  y -= 10;
+  if (params.isInterState) {
+    page.drawText(`IGST: ${pdfMoney(params.igstPaise)}`, { x: left, y, size: 7.5, font });
+  } else {
+    page.drawText(`CGST: ${pdfMoney(params.cgstPaise)} | SGST: ${pdfMoney(params.sgstPaise)}`, {
+      x: left,
+      y,
+      size: 7.5,
+      font,
+    });
+  }
+  y -= 12;
+  page.drawText(`GRAND TOTAL: ${pdfMoney(params.grandTotalPaise)}`, { x: left, y, size: 9.5, font: bold });
+  y -= 12;
+  page.drawText(`Paid: ${pdfMoney(params.paidPaise)} | Due: ${pdfMoney(params.duePaise)}`, {
+    x: left,
+    y,
+    size: 8,
+    font: bold,
+  });
+  y -= 12;
+
+  if (params.irn) {
+    page.drawText(asciiSafe(`IRN: ${params.irn.slice(0, 38)}`), { x: left, y, size: 6.5, font });
+    y -= 10;
+  }
+  if (params.upiVpa) {
+    page.drawText(asciiSafe(`UPI: ${params.upiVpa}`), { x: left, y, size: 7, font });
+    y -= 10;
+  }
+  if (params.footerNote) {
+    page.drawText(asciiSafe(params.footerNote.slice(0, 42)), { x: left, y, size: 7, font });
+  }
+
+  return doc.save();
+}

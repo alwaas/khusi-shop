@@ -6,6 +6,7 @@ import {
   generateInvoicePdf,
   generateLedgerPdf,
   generatePurchaseListPdf,
+  generateThermalReceiptPdf,
 } from "@/server/pdf/generators";
 import { DEFAULT_ROLE_PERMISSIONS, hasPermission, PERMISSIONS, requirePermission, resolvePermissions } from "@/server/rbac";
 
@@ -163,5 +164,30 @@ describe("UNIT-COVERAGE-01: Edge Cases, PDF Generators, Formatters & RBAC", () =
       },
     ]);
     expect(Buffer.from(labelsPdf).toString("ascii", 0, 5)).toBe("%PDF-");
+
+    const receiptPdf = await generateThermalReceiptPdf({
+      shopName: "Khusi Mobile",
+      shopAddress: "Naka Hindola, Lucknow",
+      shopPhone: "9839011223",
+      shopGstin: "09AABCK1234A1Z5",
+      upiVpa: "khusi@upi",
+      invoiceNumber: "INV/26-27/00001",
+      createdAt: new Date("2026-12-14T00:00:00Z"),
+      customerName: "Walk-in Cash Customer",
+      customerPhone: "0000000000",
+      isInterState: false,
+      items: [
+        { itemNameSnapshot: "11D Glass", quantity: 2, unitPricePaise: 15000n, lineTotalPaise: 30000n },
+      ],
+      taxablePaise: 25424n,
+      cgstPaise: 2288n,
+      sgstPaise: 2288n,
+      igstPaise: 0n,
+      grandTotalPaise: 30000n,
+      paidPaise: 30000n,
+      duePaise: 0n,
+      footerNote: "Visit again!",
+    });
+    expect(Buffer.from(receiptPdf).toString("ascii", 0, 5)).toBe("%PDF-");
   });
 });

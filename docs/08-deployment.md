@@ -59,3 +59,13 @@ Windows PowerShell:
   docker compose -f docker-compose.prod.yml up -d --build
   ```
   `Dockerfile` automatically executes `npx prisma migrate deploy` before starting Node.js.
+
+## 6. Optional Native Android APK (Capacitor Wrapper)
+1. Update `CAPACITOR_SERVER_URL` (defaults to `http://192.168.1.9:3000` in `capacitor.config.ts`) to your shop's local LAN or HTTPS ERP URL.
+2. Install Capacitor tooling locally when ready to build the Android APK:
+   ```bash
+   npm install -D @capacitor/cli @capacitor/core
+   npx cap add android
+   npx cap sync android
+   npx cap open android
+   ```

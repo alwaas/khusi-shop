@@ -76,5 +76,26 @@ test.describe("v1.1 Upgrade Features E2E Verification", () => {
 
     const einvPost = await page.request.post(`${url}/api/sales/${firstSaleId}/einvoice`);
     expect(einvPost.status()).toBe(501);
+
+    // 5. v1.3: 80mm Thermal Receipt PDF, E-Way Bill JSON, Camera Modal & Recent Bills Reprint
+    const thermalRes = await page.request.get(`${url}/api/sales/${firstSaleId}/receipt`);
+    expect(thermalRes.status()).toBe(200);
+    expect(thermalRes.headers()["content-type"]).toContain("application/pdf");
+
+    const ewayRes = await page.request.get(`${url}/api/sales/${firstSaleId}/eway-bill?vehicleNo=UP32AB1234`);
+    expect(ewayRes.status()).toBe(200);
+    const ewayJson = await ewayRes.json();
+    expect(ewayJson.version).toBe("1.0.0823");
+    expect(ewayJson.billLists[0].vehicleNo).toBe("UP32AB1234");
+
+    await page.goto(`${url}/billing`);
+    await page.getByRole("button", { name: /Recent Bills \/ Reprint/i }).click();
+    await expect(page.getByText(/Recent Invoices & Quick Reprint/i)).toBeVisible();
+    await page.getByLabel("Close recent bills").click();
+
+    await page.getByRole("button", { name: /Camera/i }).click();
+    await expect(page.getByText(/Camera Barcode Scanner/i)).toBeVisible();
+    await page.fill('input[aria-label="Manual barcode fallback"]', "KH-");
+    await page.getByRole("button", { name: /Lookup/i }).click();
   });
 });

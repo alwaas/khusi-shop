@@ -22,3 +22,4 @@
 | V12-CON-001 | Consolidated Multi-Branch P&L | `src/server/services/branch.service.ts` | `/reports`, `/api/branches/consolidated` | `INT-V12-01`, `E2E-V11-01` | VERIFIED |
 | V12-FCT-001 | 90-Day Demand Forecast | `src/server/services/forecast.service.ts` | `/reports`, `/api/inventory/forecast` | `UNIT-V12-01`, `INT-V12-01`, `E2E-V11-01` | VERIFIED |
 | V12-GST-001..002 | GSTR-1 JSON & NIC e-Invoice | `src/server/services/gst-filing.service.ts`, `pdf/generators.ts` | `/reports`, `/billing`, `/api/reports/gstr1-json`, `/api/sales/[id]/einvoice` | `UNIT-V12-02`, `E2E-V11-01` | VERIFIED |
+| V13-POS-001..003 | Thermal 80mm, E-Way Bill & Camera Scan | `pdf/generators.ts`, `gst-filing.service.ts`, `CameraBarcodeModal.tsx`, `capacitor.config.ts` | `/billing`, `/inventory`, `/api/sales/[id]/receipt`, `/api/sales/[id]/eway-bill` | `UNIT-COVERAGE-01`, `UNIT-V12-02`, `E2E-V11-01` | VERIFIED |

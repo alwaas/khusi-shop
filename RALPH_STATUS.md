@@ -1,10 +1,10 @@
 # RALPH_STATUS
 
 - **Project Name:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP
-- **Current Phase:** Phase 7 – v1.2.0 Upgrade Roadmap Complete (VERIFIED)
-- **Current Iteration Number:** 9
-- **Current Active Task:** T-029 – v1.2.0 Regression, Docs & Release Verification
-- **Overall Verified Completion Percentage:** 98.8%
+- **Current Phase:** Phase 7 – v1.3.0 Shop-Floor Mobility & Compliance Release Complete (VERIFIED)
+- **Current Iteration Number:** 10
+- **Current Active Task:** T-032 – v1.3.0 Regression, Docs & Release Verification
+- **Overall Verified Completion Percentage:** 99.0%
 - **Phase-Wise Completion Percentage:**
   - Phase 1 (Requirements): 100%
   - Phase 2 (Architecture, DB & UX): 100%
@@ -12,7 +12,7 @@
   - Phase 4 (Test Planning): 100%
   - Phase 5 (Test Execution & Defect Fixing): 100%
   - Phase 6 (Production Deployment & Docs): 100% (local Docker CLI execution noted in `BLK-001`)
-  - Phase 7 (Maintenance, Handover & v1.2.0 Upgrade): 100%
+  - Phase 7 (Maintenance, Handover & v1.1–v1.3 Upgrades): 100%
 - **Last Successful Build:** `tsc --noEmit` + `eslint .` + `next build` (exit 0, 56 static/dynamic routes)
 - **Last Successful Test Run:**
   - Vitest Unit & Integration: 35/35 passed (`pnpm run test:coverage`)
@@ -23,7 +23,7 @@
 - **Open Defects:** 0
 - **Security Issues:** 0 runtime vulnerabilities (6 upstream transitive advisories in `pnpm audit --prod` documented)
 - **Blockers:** `BLK-001` (Docker CLI absent on local Windows workstation; mitigated via full Compose/Caddy/Dockerfile authoring + local PG 18.3 runtime verification)
-- **Last Completed Task:** T-029 (v1.2.0 Multi-Branch Consolidated P&L, 90-Day Forecast & GSTR-1 / NIC e-Invoice Verified)
+- **Last Completed Task:** T-032 (v1.3.0 Thermal 80mm Receipt, E-Way Bill JSON, Camera Barcode Scanner, Reprint Drawer & Capacitor Config Verified)
 - **Next Task:** Ready for daily shop operations / production deployment
-- **Last Verified Git Commit:** Pending v1.2.0 commit
-- **Timestamp of Last Progress Update:** 2026-12-14T19:27:00+05:30
+- **Last Verified Git Commit:** Pending v1.3.0 commit
+- **Timestamp of Last Progress Update:** 2026-12-14T20:10:00+05:30

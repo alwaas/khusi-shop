@@ -4,6 +4,14 @@ All notable changes to the **Khusi Mobile Accessories Shop — Inventory, Billin
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-14
+
+### Added
+- **80mm Thermal POS Receipt PDF:** Added `generateThermalReceiptPdf` in `src/server/pdf/generators.ts` and `/api/sales/[id]/receipt` (role-isolated for customers, printable at 80mm roll width).
+- **GST E-Way Bill JSON Export:** Added `buildEwayBillJson` (`1.0.0823`) in `src/server/services/gst-filing.service.ts` and `/api/sales/[id]/eway-bill` supporting vehicle number, transport mode & distance params.
+- **Shop-Floor Mobile Camera Barcode Scanner & Reprint Drawer:** Created accessible `src/components/CameraBarcodeModal.tsx` (`BarcodeDetector` live camera + manual fallback + `aria-label="Camera barcode scan"`), wired into `/billing` and `/inventory`, plus `Recent Bills / Reprint` modal in `/billing` with one-click A4 PDF, 80mm Thermal, e-Invoice JSON, and E-Way Bill JSON links.
+- **Capacitor Native Wrapper Config:** Added `capacitor.config.ts` and documented Android APK packaging in `docs/08-deployment.md`.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

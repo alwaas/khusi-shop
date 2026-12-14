@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeDemandForecast } from "@/server/services/forecast.service";
 import {
+  buildEwayBillJson,
   buildGstr1Json,
   buildNicEinvoiceJson,
   getEinvoiceAdapterStatus,
@@ -186,5 +187,22 @@ describe("UNIT-V12-02: GSTR-1 JSON, NIC e-Invoice v1.1 & Disabled Adapter Guard"
     delete process.env.NIC_EINVOICE_CLIENT_SECRET;
     expect(getEinvoiceAdapterStatus().enabled).toBe(false);
     await expect(submitToNicIrp(payload)).rejects.toThrow(/disabled/i);
+
+    const eway = buildEwayBillJson({
+      seller: {
+        shopName: "Khusi Mobile Accessories Shop",
+        shopGstin: "09AABCK1234A1Z5",
+        shopAddress: "Lucknow",
+        shopPhone: "9839011223",
+        stateCode: "09",
+      },
+      sale: sampleSales[0]!,
+      vehicleNo: "UP32AB1234",
+      distanceKm: 45,
+    });
+    expect(eway.version).toBe("1.0.0823");
+    expect(eway.billLists[0]!.vehicleNo).toBe("UP32AB1234");
+    expect(eway.billLists[0]!.transDistance).toBe("45");
+    expect(eway.billLists[0]!.totInvValue).toBe(1180);
   });
 });

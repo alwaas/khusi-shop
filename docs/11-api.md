@@ -55,5 +55,7 @@ Full machine-readable specification: [`docs/openapi.yaml`](openapi.yaml).
 | `GET /api/reports/tally-xml` | `VIEW_REPORTS` | Export Tally Prime compatible Sales & Purchase XML vouchers |
 | `GET /api/reports/gstr1-json` | `VIEW_REPORTS` | Export Indian GST Offline Tool compatible GSTR-1 JSON |
 | `GET/POST /api/sales/[id]/einvoice` | `VIEW_ALL_SALES` / `CREATE_SALE` | Download NIC e-Invoice v1.1 JSON or submit IRN when enabled |
+| `GET /api/sales/[id]/receipt` | Staff or Owning Customer | Download compact 80mm thermal POS receipt PDF |
+| `GET /api/sales/[id]/eway-bill` | `VIEW_ALL_SALES` | Export NIC E-Way Bill JSON (`1.0.0823`) for dispatch |
 | `GET /api/admin/adapters` | `MANAGE_SETTINGS` | Inspect runtime enabled/disabled status of paid adapters |
 | `POST /api/webhooks/payment` | Signed HMAC Webhook | Process Razorpay/Cashfree HMAC-verified payment webhooks |

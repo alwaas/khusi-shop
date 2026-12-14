@@ -9,8 +9,10 @@ import {
   Barcode,
   Share2,
   X,
+  Camera,
 } from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
+import { CameraBarcodeModal } from "@/components/CameraBarcodeModal";
 import { inr, formatDateTime } from "@/lib/format";
 
 interface VariantRow {
@@ -74,6 +76,7 @@ export default function InventoryPage() {
   }>({ counts: { green: 0, amber: 0, red: 0, total: 0 }, items: [] });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
   const [adjustTarget, setAdjustTarget] = useState<VariantRow | null>(null);
   const [adjType, setAdjType] = useState<"MANUAL_ADJUSTMENT" | "DAMAGE_OUT">("MANUAL_ADJUSTMENT");
   const [adjDelta, setAdjDelta] = useState("1");
@@ -264,15 +267,26 @@ export default function InventoryPage() {
         {tab === "catalog" && (
           <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search SKU, barcode, item, brand, model..."
-                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900"
-                />
+              <div className="flex flex-1 gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search SKU, barcode, item, brand, model..."
+                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowScanner(true)}
+                  aria-label="Camera barcode scan"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <Camera className="h-4 w-4 text-blue-700" />
+                  Scan
+                </button>
               </div>
               <select
                 value={healthFilter}
@@ -668,6 +682,15 @@ export default function InventoryPage() {
             </form>
           </div>
         )}
+
+        <CameraBarcodeModal
+          open={showScanner}
+          onClose={() => setShowScanner(false)}
+          onDetected={(code) => {
+            setTab("catalog");
+            setQ(code);
+          }}
+        />
       </div>
     </ErpShell>
   );

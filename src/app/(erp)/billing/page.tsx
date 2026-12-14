@@ -13,10 +13,14 @@ import {
   AlertTriangle,
   WifiOff,
   QrCode,
+  Camera,
+  History,
+  X,
 } from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
 import { UpiQrCode } from "@/components/UpiQrCode";
-import { inr, paiseToRupeesInput } from "@/lib/format";
+import { CameraBarcodeModal } from "@/components/CameraBarcodeModal";
+import { formatDateTime, inr, paiseToRupeesInput } from "@/lib/format";
 import {
   enqueueOfflineBill,
   listOfflineBills,
@@ -94,10 +98,35 @@ export default function BillingPage() {
   } | null>(null);
   const [shopUpi, setShopUpi] = useState<{ vpa: string; payeeName: string } | null>(null);
   const [showQr, setShowQr] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [showRecentBills, setShowRecentBills] = useState(false);
+  const [recentSearch, setRecentSearch] = useState("");
+  const [recentBills, setRecentBills] = useState<
+    Array<{
+      id: string;
+      invoiceNumber: string;
+      grandTotalPaise: number;
+      duePaise: number;
+      createdAt: string;
+      customer: { name: string; phone: string };
+    }>
+  >([]);
   const [offlineQueue, setOfflineQueue] = useState<OfflineQueuedBill[]>([]);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const loadRecentBills = useCallback(async (q = "") => {
+    try {
+      const res = await fetch(`/api/sales?pageSize=20&q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const json = await res.json();
+        setRecentBills(json.data || []);
+      }
+    } catch {
+      // Offline mode safely leaves recent list empty
+    }
+  }, []);
 
   const refreshOfflineQueue = useCallback(async () => {
     const bills = await listOfflineBills().catch(() => []);
@@ -197,7 +226,7 @@ export default function BillingPage() {
     [effectiveTier]
   );
 
-  const addVariantToCart = (variant: VariantDto) => {
+  const addVariantToCart = useCallback((variant: VariantDto) => {
     setErrorMsg(null);
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.variant.id === variant.id);
@@ -208,7 +237,7 @@ export default function BillingPage() {
       }
       return [...prev, { variant, quantity: 1, unitPricePaiseOverride: null, discountPaise: 0 }];
     });
-  };
+  }, []);
 
   const handleBarcodeEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter") return;
@@ -349,6 +378,22 @@ export default function BillingPage() {
     }
   };
 
+  const handleDetectedBarcode = useCallback(
+    (code: string) => {
+      const clean = code.trim().toUpperCase();
+      const exact = variants.find(
+        (v) => v.barcode?.toUpperCase() === clean || v.sku.toUpperCase() === clean
+      );
+      if (exact) {
+        addVariantToCart(exact);
+        setSearch("");
+      } else {
+        setSearch(code.trim());
+      }
+    },
+    [variants, addVariantToCart]
+  );
+
   const handleManualSync = async () => {
     const res = await syncOfflineBillingQueue();
     await refreshOfflineQueue();
@@ -382,16 +427,29 @@ export default function BillingPage() {
               Press <kbd className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold dark:bg-slate-800">F2</kbd> to scan barcode or search SKUs • Offline-tolerant queue active
             </p>
           </div>
-          {offlineQueue.some((b) => b.status === "PENDING" || b.status === "CONFLICT") && (
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={handleManualSync}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+              onClick={() => {
+                setShowRecentBills(true);
+                loadRecentBills(recentSearch);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Sync Offline Queue ({offlineQueue.filter((b) => b.status === "PENDING").length})
+              <History className="h-4 w-4" />
+              Recent Bills / Reprint
             </button>
-          )}
+            {offlineQueue.some((b) => b.status === "PENDING" || b.status === "CONFLICT") && (
+              <button
+                type="button"
+                onClick={handleManualSync}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Sync Offline Queue ({offlineQueue.filter((b) => b.status === "PENDING").length})
+              </button>
+            )}
+          </div>
         </div>
 
         {syncNotice && (
@@ -417,18 +475,29 @@ export default function BillingPage() {
           {/* Left: Product Search & Grid */}
           <div className="space-y-4 lg:col-span-7">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={handleBarcodeEnter}
-                  placeholder="Scan Barcode or search product, brand, model, SKU..."
-                  aria-label="Scan barcode or search items"
-                  className="min-h-[46px] w-full rounded-lg border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={handleBarcodeEnter}
+                    placeholder="Scan Barcode or search product, brand, model, SKU..."
+                    aria-label="Scan barcode or search items"
+                    className="min-h-[46px] w-full rounded-lg border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowScanner(true)}
+                  aria-label="Camera barcode scan"
+                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Camera className="h-4 w-4 text-blue-700" />
+                  <span className="hidden sm:inline">Camera</span>
+                </button>
               </div>
 
               <div className="mt-4 grid max-h-[520px] grid-cols-1 gap-2.5 overflow-y-auto sm:grid-cols-2">
@@ -842,7 +911,7 @@ export default function BillingPage() {
                 <p className="mt-2 text-[11px] text-slate-500">{lastCreatedSale.lateFeePolicyMsg}</p>
               )}
 
-              <div className="mt-5 grid grid-cols-3 gap-2">
+              <div className="mt-5 grid grid-cols-2 gap-2">
                 <a
                   href={`/api/sales/${lastCreatedSale.id}/pdf`}
                   target="_blank"
@@ -853,20 +922,28 @@ export default function BillingPage() {
                   Invoice PDF
                 </a>
                 <a
+                  href={`/api/sales/${lastCreatedSale.id}/receipt`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+                >
+                  <Printer className="h-4 w-4" />
+                  Thermal 80mm
+                </a>
+                <a
                   href={`/api/sales/${lastCreatedSale.id}/einvoice?download=1`}
                   className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  e-Invoice
+                  e-Invoice JSON
                 </a>
-                <button
-                  type="button"
-                  onClick={() => window.open(`/api/sales/${lastCreatedSale.id}/pdf`, "_blank")}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold hover:bg-slate-50"
+                <a
+                  href={`/api/sales/${lastCreatedSale.id}/eway-bill`}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700"
                 >
-                  <Printer className="h-4 w-4" />
-                  Print
-                </button>
+                  <Download className="h-3.5 w-3.5" />
+                  E-Way Bill JSON
+                </a>
               </div>
 
               <button
@@ -879,6 +956,93 @@ export default function BillingPage() {
             </div>
           </div>
         )}
+
+        {/* Recent Bills & Quick Reprint Modal */}
+        {showRecentBills && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+            <div className="w-full max-w-2xl space-y-3 rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Recent Invoices & Quick Reprint
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowRecentBills(false)}
+                  aria-label="Close recent bills"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={recentSearch}
+                  onChange={(e) => setRecentSearch(e.target.value)}
+                  placeholder="Search invoice # or customer name/phone..."
+                  className="min-h-[38px] flex-1 rounded-lg border border-slate-300 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+                <button
+                  type="button"
+                  onClick={() => loadRecentBills(recentSearch)}
+                  className="min-h-[38px] rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white"
+                >
+                  Search
+                </button>
+              </div>
+              <div className="max-h-80 divide-y overflow-y-auto text-xs">
+                {recentBills.map((b) => (
+                  <div key={b.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {b.invoiceNumber} • {b.customer.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {formatDateTime(b.createdAt)} • Total {inr(b.grandTotalPaise)} • Due {inr(b.duePaise)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <a
+                        href={`/api/sales/${b.id}/pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded border px-2 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                      >
+                        A4 PDF
+                      </a>
+                      <a
+                        href={`/api/sales/${b.id}/receipt`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-800"
+                      >
+                        80mm
+                      </a>
+                      <a
+                        href={`/api/sales/${b.id}/einvoice?download=1`}
+                        className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800"
+                      >
+                        e-Inv
+                      </a>
+                      <a
+                        href={`/api/sales/${b.id}/eway-bill`}
+                        className="rounded border px-2 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                      >
+                        E-Way
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <CameraBarcodeModal
+          open={showScanner}
+          onClose={() => setShowScanner(false)}
+          onDetected={handleDetectedBarcode}
+        />
       </div>
     </ErpShell>
   );
