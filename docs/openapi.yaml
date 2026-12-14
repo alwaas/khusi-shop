@@ -1,0 +1,233 @@
+openapi: 3.0.3
+info:
+  title: Khusi Mobile Accessories Shop ERP API
+  version: 1.0.0
+  description: REST & SSE API specification for Inventory, Billing, Udhaar Ledger, Returns, Payments, Imports, Reports, and Administration.
+servers:
+  - url: http://localhost:3000/api
+    description: Local Development / Self-Hosted Server
+paths:
+  /health:
+    get:
+      summary: Application and PostgreSQL health check
+      responses:
+        '200':
+          description: Healthy
+        '503':
+          description: Database unreachable
+  /auth/login:
+    post:
+      summary: Authenticate user and issue HTTP-only session cookie
+      responses:
+        '200': { description: Authenticated }
+        '401': { description: Invalid credentials }
+        '429': { description: Too many login attempts }
+  /auth/logout:
+    post:
+      summary: Revoke active session
+      responses:
+        '200': { description: Logged out }
+  /auth/me:
+    get:
+      summary: Return current user profile and effective permissions
+      responses:
+        '200': { description: Session user }
+        '401': { description: Unauthenticated }
+  /variants:
+    get:
+      summary: Search and paginate product variants (strips purchase cost for unauthorized staff)
+      responses:
+        '200': { description: Paginated variant list }
+    post:
+      summary: Create new item + variant with optional opening stock
+      responses:
+        '201': { description: Variant created }
+        '409': { description: Duplicate SKU or barcode }
+  /variants/{id}:
+    patch:
+      summary: Update variant fields
+      responses:
+        '200': { description: Updated }
+    delete:
+      summary: Soft-deactivate variant
+      responses:
+        '200': { description: Deactivated }
+  /variants/labels/pdf:
+    post:
+      summary: Generate printable barcode label PDF
+      responses:
+        '200': { description: PDF binary }
+  /inventory/movements:
+    get:
+      summary: Paginated append-only stock movement ledger
+      responses:
+        '200': { description: Stock movement history }
+  /inventory/adjustments:
+    post:
+      summary: Record authorized manual adjustment or damage write-off
+      responses:
+        '201': { description: Adjustment recorded }
+        '409': { description: Negative stock disallowed }
+  /inventory/low-stock:
+    get:
+      summary: Low stock classification (GREEN/AMBER/RED) and supplier purchase list
+      responses:
+        '200': { description: Low stock summary }
+  /inventory/low-stock/export:
+    get:
+      summary: Export supplier purchase list as PDF or XLSX
+      responses:
+        '200': { description: Binary file }
+  /purchases:
+    get:
+      summary: List purchases
+      responses:
+        '200': { description: Purchase list }
+    post:
+      summary: Record manual purchase and transactional PURCHASE_IN movements
+      responses:
+        '201': { description: Purchase recorded }
+  /imports/template:
+    get:
+      summary: Download Excel or CSV import template
+      responses:
+        '200': { description: Template binary }
+  /imports/preview:
+    post:
+      summary: Parse, map, validate, and detect duplicates for Excel/CSV upload
+      responses:
+        '200': { description: Validation preview }
+  /imports/confirm:
+    post:
+      summary: Commit validated rows into catalog & stock ledger and store ImportJob
+      responses:
+        '201': { description: Import committed }
+  /imports/jobs:
+    get:
+      summary: List import job history and error reports
+      responses:
+        '200': { description: Import job list }
+  /sales:
+    get:
+      summary: List sales invoices with filters
+      responses:
+        '200': { description: Sales list }
+    post:
+      summary: Create GST invoice with idempotencyKey, row-locked stock deduction, and ledger entry
+      responses:
+        '201': { description: Sale created (or idempotent replay) }
+        '409': { description: Insufficient stock }
+  /sales/{id}/pdf:
+    get:
+      summary: Generate GST Invoice PDF with late-fee notice & UPI QR
+      responses:
+        '200': { description: PDF binary }
+  /customers:
+    get:
+      summary: List customers with outstanding balance summary
+      responses:
+        '200': { description: Customer list }
+    post:
+      summary: Create customer with opening balance
+      responses:
+        '201': { description: Customer created }
+  /customers/{id}/ledger:
+    get:
+      summary: Customer Udhaar ledger statement, ageing buckets, and reconciled balance
+      responses:
+        '200': { description: Customer ledger }
+  /customers/{id}/ledger/pdf:
+    get:
+      summary: Download customer ledger PDF statement
+      responses:
+        '200': { description: PDF binary }
+  /payments:
+    get:
+      summary: List payments (filterable by PENDING_VERIFICATION / VERIFIED / REJECTED)
+      responses:
+        '200': { description: Payment list }
+    post:
+      summary: Submit payment or customer UTR reference
+      responses:
+        '201': { description: Payment recorded }
+  /payments/{id}/verify:
+    post:
+      summary: Verify or reject pending UPI payment (credits ledger only upon VERIFIED)
+      responses:
+        '200': { description: Verification status updated }
+  /returns:
+    get:
+      summary: List sales & purchase returns
+      responses:
+        '200': { description: Return list }
+    post:
+      summary: Create sales or purchase return with restock/damage & credit note/refund handling
+      responses:
+        '201': { description: Return processed }
+  /late-fees/rules:
+    get:
+      summary: Get branch late-fee rule
+      responses:
+        '200': { description: Late-fee configuration }
+    put:
+      summary: Update late-fee rule (OWNER/ACCOUNTANT)
+      responses:
+        '200': { description: Rule updated }
+  /late-fees/run:
+    post:
+      summary: Execute idempotent late-fee assessment run
+      responses:
+        '200': { description: Run summary }
+  /notifications:
+    get:
+      summary: List notifications & announcements
+      responses:
+        '200': { description: Notification feed }
+    post:
+      summary: Trigger payment reminder or shop announcement (respects opt-in & rate limits)
+      responses:
+        '201': { description: Dispatched }
+  /reports/summary:
+    get:
+      summary: Sales, GST, Ageing, Stock velocity, and gated Profit analytics
+      responses:
+        '200': { description: Analytics payload }
+        '403': { description: Forbidden if unauthorized user requests profit report }
+  /realtime/stream:
+    get:
+      summary: Authenticated Server-Sent Events stream backed by PostgreSQL LISTEN/NOTIFY
+      responses:
+        '200': { description: text/event-stream }
+  /admin/users:
+    get:
+      summary: List staff & portal users (OWNER only)
+      responses:
+        '200': { description: User list }
+    post:
+      summary: Create staff or customer user
+      responses:
+        '201': { description: User created }
+  /admin/settings:
+    get:
+      summary: Get shop, tax, UPI, and invoice settings
+      responses:
+        '200': { description: Settings }
+    put:
+      summary: Update shop settings
+      responses:
+        '200': { description: Updated }
+  /admin/audit-logs:
+    get:
+      summary: Query immutable audit trail
+      responses:
+        '200': { description: Audit log list }
+  /admin/export:
+    get:
+      summary: Export full JSON snapshot or trigger backup metadata
+      responses:
+        '200': { description: Export payload }
+  /portal/summary:
+    get:
+      summary: Authenticated customer-only portal invoices, ledger & UPI QR
+      responses:
+        '200': { description: Customer own data only }

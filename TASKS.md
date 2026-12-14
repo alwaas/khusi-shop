@@ -5,9 +5,9 @@
 | Task ID | Phase | Module | Task Description | Priority | Dependencies | Status | Related Test IDs | Verification Evidence |
 |---|---|---|---|---|---|---|---|---|
 | T-001 | Phase 1 | Requirements | Initialize Ralph Loop files, ADR baseline, and complete `docs/01-requirements.md` | P0 | - | VERIFIED | GATE-1 | `docs/01-requirements.md`, `DECISIONS.md`, `TASKS.md` created and reviewed against all 13 modules |
-| T-002 | Phase 2 | Architecture | Design system architecture, DB schema, API OpenAPI spec, security & realtime architecture (`docs/02-design.md`) | P0 | T-001 | NOT_STARTED | GATE-2 | - |
-| T-003 | Phase 2 | UX & Traceability | Design UX flows/wireframes (`docs/03-ux.md`) and full requirement-to-test matrix (`docs/04-traceability.md`) | P0 | T-001 | NOT_STARTED | GATE-2 | - |
-| T-004 | Phase 3 | Project Setup | Initialize Next.js (TS strict), Tailwind, Prisma, PostgreSQL 18 local instance, ESLint, Prettier, `.env.example`, Dockerfiles | P0 | T-002 | NOT_STARTED | INT-HEALTH-01 | - |
+| T-002 | Phase 2 | Architecture | Design system architecture, DB schema, API OpenAPI spec, security & realtime architecture (`docs/02-design.md`) | P0 | T-001 | VERIFIED | GATE-2 | `docs/02-design.md`, `docs/openapi.yaml` created and cross-checked against Phase 1 |
+| T-003 | Phase 2 | UX & Traceability | Design UX flows/wireframes (`docs/03-ux.md`) and full requirement-to-test matrix (`docs/04-traceability.md`) | P0 | T-001 | VERIFIED | GATE-2 | `docs/03-ux.md`, `docs/04-traceability.md` created; 100% requirements mapped to test IDs |
+| T-004 | Phase 3 | Project Setup | Initialize Next.js (TS strict), Tailwind, Prisma, PostgreSQL 18 local instance, ESLint, Prettier, `.env.example`, Dockerfiles | P0 | T-002 | IN_PROGRESS | INT-HEALTH-01 | - |
 | T-005 | Phase 3 | Database & Seed | Author `prisma/schema.prisma`, run migrations, build deterministic idempotent seed script (50+ products, 100+ variants, 10 customers, purchases, sales, payments, returns) | P0 | T-004 | NOT_STARTED | INT-SEED-01 | - |
 | T-006 | Phase 3 | Auth & Admin | Implement Argon2id/bcrypt auth, DB sessions, RBAC (`OWNER`, `STAFF`, `ACCOUNTANT`, `CUSTOMER`), user CRUD, settings, audit logs | P0 | T-005 | NOT_STARTED | UNIT-AUTH-*, INT-AUTH-*, E2E-SEC-* | - |
 | T-007 | Phase 3 | Item Master | Implement brands, models, categories, items, variants, SKU/barcode uniqueness, fast search, barcode label PDF | P0 | T-005 | NOT_STARTED | UNIT-IM-*, INT-IM-*, E2E-IM-* | - |

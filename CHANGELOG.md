@@ -9,3 +9,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Initialized Git repository and Ralph Loop persistence files (`RALPH_STATUS.md`, `TASKS.md`, `DECISIONS.md`, `BLOCKERS.md`, `CHANGELOG.md`).
 - Phase 1 Requirements Engineering specification (`docs/01-requirements.md`).
+- Phase 2 System Architecture, Database Schema, Security & Realtime Design (`docs/02-design.md`), OpenAPI 3 specification (`docs/openapi.yaml`), UX Design (`docs/03-ux.md`), and Requirement Traceability Matrix (`docs/04-traceability.md`).
