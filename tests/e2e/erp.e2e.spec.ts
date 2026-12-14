@@ -40,11 +40,11 @@ test.describe("Khusi ERP Critical End-to-End Workflows", () => {
     await ownerPage.fill('input[placeholder="SKU (e.g. KH-2001)"]', uniqueSku);
     await ownerPage.fill('input[placeholder="Opening Stock Qty"]', "20");
     await ownerPage.click('button[type="submit"]');
-    await expect(ownerPage.getByText(uniqueSku)).toBeVisible();
+    await expect(ownerPage.getByText(uniqueSku, { exact: true })).toBeVisible();
 
     // Search the new SKU on Staff session so stock=20 is visible
     await staffPage.fill('input[placeholder*="Search SKU"]', uniqueSku);
-    await expect(staffPage.getByText(uniqueSku)).toBeVisible();
+    await expect(staffPage.getByText(uniqueSku, { exact: true })).toBeVisible();
     await expect(staffPage.locator("tr", { hasText: uniqueSku }).getByText("20", { exact: true })).toBeVisible();
 
     // 4. Owner imports stock via CSV on /purchases

@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, Play, ShieldCheck, UserPlus } from "lucide-react";
+import { Download, Play, ShieldCheck, UserPlus, Building2, ArrowLeftRight, Plug } from "lucide-react";
 import { ErpShell } from "@/components/ErpShell";
 import { formatDateTime } from "@/lib/format";
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<"settings" | "latefee" | "users" | "audit" | "backup">("settings");
+  const [tab, setTab] = useState<
+    "settings" | "latefee" | "users" | "branches" | "adapters" | "audit" | "backup"
+  >("settings");
   const [settings, setSettings] = useState({
     shopName: "",
     shopTagline: "",
@@ -46,14 +48,51 @@ export default function AdminPage() {
     password: "",
     roleCode: "STAFF",
   });
+  const [branches, setBranches] = useState<
+    Array<{ id: string; code: string; name: string; address: string; phone: string; isDefault: boolean }>
+  >([]);
+  const [activeBranchId, setActiveBranchId] = useState("");
+  const [transfers, setTransfers] = useState<
+    Array<{
+      id: string;
+      transferNumber: string;
+      createdAt: string;
+      fromBranch: { code: string; name: string };
+      toBranch: { code: string; name: string };
+      items: Array<{ sku: string; quantity: number }>;
+    }>
+  >([]);
+  const [variants, setVariants] = useState<Array<{ id: string; sku: string; stockQty: number; item: { name: string } }>>([]);
+  const [newBranch, setNewBranch] = useState({
+    code: "",
+    name: "",
+    phone: "",
+    address: "",
+    gstin: "",
+  });
+  const [transferForm, setTransferForm] = useState({
+    fromBranchId: "",
+    toBranchId: "",
+    variantId: "",
+    quantity: "1",
+    notes: "",
+  });
+  const [adapters, setAdapters] = useState<{
+    notificationAdapters: Array<{ id: string; name: string; enabled: boolean }>;
+    paymentAdapters: Array<{ id: string; name: string; enabled: boolean }>;
+  }>({ notificationAdapters: [], paymentAdapters: [] });
   const [msg, setMsg] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [sRes, lRes, uRes, aRes] = await Promise.all([
+    const [sRes, lRes, uRes, aRes, bRes, tRes, vRes, adRes] = await Promise.all([
       fetch("/api/admin/settings"),
       fetch("/api/late-fees/rules"),
       fetch("/api/admin/users"),
       fetch("/api/admin/audit-logs"),
+      fetch("/api/branches"),
+      fetch("/api/branches/transfers"),
+      fetch("/api/variants?pageSize=100"),
+      fetch("/api/admin/adapters"),
     ]);
     if (sRes.ok) {
       const sj = await sRes.json();
@@ -81,6 +120,32 @@ export default function AdminPage() {
     if (aRes.ok) {
       const aj = await aRes.json();
       setAuditLogs(aj.data || []);
+    }
+    if (bRes.ok) {
+      const bj = await bRes.json();
+      setBranches(bj.branches || []);
+      setActiveBranchId(bj.activeBranchId || "");
+      if (bj.branches?.[0]?.id) {
+        setTransferForm((prev) => ({
+          ...prev,
+          fromBranchId: prev.fromBranchId || bj.activeBranchId || bj.branches[0].id,
+          toBranchId: prev.toBranchId || bj.branches[1]?.id || bj.branches[0].id,
+        }));
+      }
+    }
+    if (tRes.ok) {
+      const tj = await tRes.json();
+      setTransfers(tj.data || []);
+    }
+    if (vRes.ok) {
+      const vj = await vRes.json();
+      setVariants(vj.data || []);
+      if (vj.data?.[0]?.id) {
+        setTransferForm((prev) => ({ ...prev, variantId: prev.variantId || vj.data[0].id }));
+      }
+    }
+    if (adRes.ok) {
+      setAdapters(await adRes.json());
     }
   }, []);
 
@@ -150,6 +215,63 @@ export default function AdminPage() {
     loadAll();
   };
 
+  const handleCreateBranch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    const res = await fetch("/api/branches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newBranch),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setMsg(json?.error?.message || "Failed to create branch");
+      return;
+    }
+    setNewBranch({ code: "", name: "", phone: "", address: "", gstin: "" });
+    setMsg(`Branch ${json.branch.code} created!`);
+    loadAll();
+  };
+
+  const handleSwitchBranch = async (branchId: string) => {
+    setMsg(null);
+    const res = await fetch("/api/branches/switch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branchId }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setMsg(json?.error?.message || "Switch failed");
+      return;
+    }
+    setMsg(`Switched active branch to ${json.branch.name}`);
+    loadAll();
+  };
+
+  const handleTransferStock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg(null);
+    const res = await fetch("/api/branches/transfers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fromBranchId: transferForm.fromBranchId,
+        toBranchId: transferForm.toBranchId,
+        notes: transferForm.notes,
+        items: [{ variantId: transferForm.variantId, quantity: Number(transferForm.quantity) }],
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setMsg(json?.error?.message || "Transfer failed");
+      return;
+    }
+    setTransferForm((p) => ({ ...p, quantity: "1", notes: "" }));
+    setMsg(`Transfer ${json.transfer.transferNumber} completed!`);
+    loadAll();
+  };
+
   return (
     <ErpShell>
       <div className="space-y-5">
@@ -173,6 +295,8 @@ export default function AdminPage() {
             { id: "settings", label: "Shop & UPI Settings" },
             { id: "latefee", label: "Late-Fee Engine" },
             { id: "users", label: "Users & Roles" },
+            { id: "branches", label: "Multi-Branch & Transfers" },
+            { id: "adapters", label: "Integrations & Adapters" },
             { id: "audit", label: "Audit Logs" },
             { id: "backup", label: "Backup & Export" },
           ].map((t) => (
@@ -413,6 +537,216 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+
+        {tab === "branches" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <form
+                onSubmit={handleCreateBranch}
+                className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h2 className="flex items-center gap-2 text-sm font-bold">
+                  <Building2 className="h-4 w-4 text-blue-700" /> Add Shop Branch
+                </h2>
+                <input
+                  required
+                  placeholder="Branch Code (e.g. BR2)"
+                  value={newBranch.code}
+                  onChange={(e) => setNewBranch({ ...newBranch, code: e.target.value })}
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <input
+                  required
+                  placeholder="Branch Name"
+                  value={newBranch.name}
+                  onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <input
+                  required
+                  placeholder="Phone"
+                  value={newBranch.phone}
+                  onChange={(e) => setNewBranch({ ...newBranch, phone: e.target.value })}
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <input
+                  required
+                  placeholder="Address"
+                  value={newBranch.address}
+                  onChange={(e) => setNewBranch({ ...newBranch, address: e.target.value })}
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <button type="submit" className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white">
+                  Create Branch
+                </button>
+              </form>
+
+              <div className="rounded-xl border bg-white p-5 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="mb-3 text-sm font-bold">Shop Branches ({branches.length})</h2>
+                <div className="divide-y text-xs">
+                  {branches.map((b) => (
+                    <div key={b.id} className="flex items-center justify-between py-2.5">
+                      <div>
+                        <p className="font-bold">
+                          {b.code} — {b.name}
+                        </p>
+                        <p className="text-slate-500">
+                          {b.address} • {b.phone}
+                        </p>
+                      </div>
+                      {b.id === activeBranchId ? (
+                        <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                          Active Branch
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchBranch(b.id)}
+                          className="rounded-lg border px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700"
+                        >
+                          Switch Here
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <form
+                onSubmit={handleTransferStock}
+                className="space-y-3 rounded-xl border bg-white p-5 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h2 className="flex items-center gap-2 text-sm font-bold">
+                  <ArrowLeftRight className="h-4 w-4 text-blue-700" /> Inter-Branch Stock Transfer
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={transferForm.fromBranchId}
+                    onChange={(e) => setTransferForm({ ...transferForm, fromBranchId: e.target.value })}
+                    aria-label="From Branch"
+                    className="min-h-[38px] rounded border px-2 text-xs dark:bg-slate-800"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        From: {b.code}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={transferForm.toBranchId}
+                    onChange={(e) => setTransferForm({ ...transferForm, toBranchId: e.target.value })}
+                    aria-label="To Branch"
+                    className="min-h-[38px] rounded border px-2 text-xs dark:bg-slate-800"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        To: {b.code}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <select
+                  value={transferForm.variantId}
+                  onChange={(e) => setTransferForm({ ...transferForm, variantId: e.target.value })}
+                  aria-label="Variant to transfer"
+                  className="min-h-[38px] w-full rounded border px-2 text-xs dark:bg-slate-800"
+                >
+                  {variants.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.sku} — {v.item.name} (Stk: {v.stockQty})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={transferForm.quantity}
+                  onChange={(e) => setTransferForm({ ...transferForm, quantity: e.target.value })}
+                  placeholder="Transfer Quantity"
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <input
+                  value={transferForm.notes}
+                  onChange={(e) => setTransferForm({ ...transferForm, notes: e.target.value })}
+                  placeholder="Transfer notes (optional)"
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <button type="submit" className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white">
+                  Transfer Stock Atomically
+                </button>
+              </form>
+
+              <div className="rounded-xl border bg-white p-5 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="mb-3 text-sm font-bold">Recent Branch Transfers</h2>
+                <div className="divide-y text-xs">
+                  {transfers.length === 0 ? (
+                    <p className="py-4 text-slate-500">No inter-branch stock transfers recorded yet.</p>
+                  ) : (
+                    transfers.map((tr) => (
+                      <div key={tr.id} className="flex justify-between py-2">
+                        <div>
+                          <p className="font-bold">{tr.transferNumber}</p>
+                          <p className="text-slate-500">
+                            {tr.fromBranch.code} → {tr.toBranch.code} •{" "}
+                            {tr.items.map((i) => `${i.sku} x${i.quantity}`).join(", ")}
+                          </p>
+                        </div>
+                        <span className="text-slate-400">{formatDateTime(tr.createdAt)}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "adapters" && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
+                <Plug className="h-4 w-4 text-blue-700" /> Notification Provider Adapters
+              </h2>
+              <div className="divide-y text-xs">
+                {adapters.notificationAdapters.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                    <span className="font-semibold">{a.name}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-bold">
+                <Plug className="h-4 w-4 text-blue-700" /> Payment Provider Adapters
+              </h2>
+              <div className="divide-y text-xs">
+                {adapters.paymentAdapters.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between py-2.5">
+                    <span className="font-semibold">{a.name}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        a.enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {a.enabled ? "ACTIVE" : "DISABLED (Env Needed)"}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

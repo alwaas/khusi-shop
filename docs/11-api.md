@@ -47,3 +47,9 @@ Full machine-readable specification: [`docs/openapi.yaml`](openapi.yaml).
 | `GET /api/admin/audit-logs` | `VIEW_AUDIT_LOGS` | Immutable audit trail |
 | `GET /api/admin/export` | `EXPORT_DATA` | Full JSON business export |
 | `GET /api/portal/summary` | `CUSTOMER` | Isolated customer self-service portal data |
+| `GET/POST /api/branches` | Authenticated / `MANAGE_SETTINGS` | List branches & create new shop branch |
+| `POST /api/branches/switch` | `OWNER`, `ACCOUNTANT`, `STAFF` | Switch active session branch context |
+| `GET/POST /api/branches/transfers` | `VIEW_INVENTORY` / `ADJUST_STOCK` | List & execute atomic inter-branch stock transfers |
+| `GET /api/reports/tally-xml` | `VIEW_REPORTS` | Export Tally Prime compatible Sales & Purchase XML vouchers |
+| `GET /api/admin/adapters` | `MANAGE_SETTINGS` | Inspect runtime enabled/disabled status of paid adapters |
+| `POST /api/webhooks/payment` | Signed HMAC Webhook | Process Razorpay/Cashfree HMAC-verified payment webhooks |

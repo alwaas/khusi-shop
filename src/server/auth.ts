@@ -98,6 +98,10 @@ export async function revokeSessionByToken(rawToken: string): Promise<void> {
   await prisma.session.deleteMany({ where: { tokenHash } });
 }
 
+export function clearAllSessionCaches(): void {
+  sessionCache.clear();
+}
+
 export async function getSessionUserByToken(rawToken: string): Promise<AuthUser | null> {
   if (!rawToken) return null;
   const tokenHash = hashSessionToken(rawToken);

@@ -2,7 +2,11 @@ import webpush from "web-push";
 import { NotificationChannel, NotificationEventType } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
-import { buildWhatsAppClickToChatUrl } from "../adapters/notification";
+import {
+  buildWhatsAppClickToChatUrl,
+  SmsStubProvider,
+  WhatsAppCloudStubProvider,
+} from "../adapters/notification";
 import { publishRealtimeEvent } from "../realtime";
 
 const COOLDOWN_HOURS = 12;
@@ -65,16 +69,49 @@ export async function dispatchCustomerNotification(input: {
     }
   }
 
-  // Disabled paid channels check
-  if (input.channel === "WHATSAPP_CLOUD_API" || input.channel === "SMS") {
-    throw new AppError(
-      400,
-      "PAID_PROVIDER_DISABLED",
-      `Channel ${input.channel} is disabled by default. Use IN_APP, WEB_PUSH, or WHATSAPP_LINK.`
-    );
-  }
-
+  // Execute optional configured paid adapters when enabled via environment variables
   const phone = customer.whatsappPhone || customer.phone;
+  if (input.channel === "WHATSAPP_CLOUD_API") {
+    const waCloud = new WhatsAppCloudStubProvider();
+    if (!waCloud.enabled) {
+      throw new AppError(
+        400,
+        "PAID_PROVIDER_DISABLED",
+        "WhatsApp Cloud API is disabled by default. Configure WHATSAPP_PHONE_NUMBER_ID & WHATSAPP_ACCESS_TOKEN."
+      );
+    }
+    const res = await waCloud.send({
+      branchId: input.branchId,
+      customerId: customer.id,
+      phone,
+      eventType: input.eventType,
+      title: input.title,
+      message: input.message,
+    });
+    if (!res.delivered) {
+      throw new AppError(502, "PROVIDER_DELIVERY_FAILED", res.reason || "WhatsApp delivery failed");
+    }
+  } else if (input.channel === "SMS") {
+    const sms = new SmsStubProvider();
+    if (!sms.enabled) {
+      throw new AppError(
+        400,
+        "PAID_PROVIDER_DISABLED",
+        "SMS Gateway is disabled by default. Configure SMS_API_URL & SMS_API_KEY."
+      );
+    }
+    const res = await sms.send({
+      branchId: input.branchId,
+      customerId: customer.id,
+      phone,
+      eventType: input.eventType,
+      title: input.title,
+      message: input.message,
+    });
+    if (!res.delivered) {
+      throw new AppError(502, "PROVIDER_DELIVERY_FAILED", res.reason || "SMS delivery failed");
+    }
+  }
   const whatsappUrl =
     phone && phone !== "0000000000" ? buildWhatsAppClickToChatUrl(phone, input.message) : null;
 

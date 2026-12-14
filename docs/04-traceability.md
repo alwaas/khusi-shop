@@ -16,3 +16,6 @@
 | FR-ADM-001..003 | Admin & Backups | `src/app/api/admin/*`, `scripts/backup.*`, `scripts/restore.*` | `/admin`, `/api/admin/*` | `OPS-BK-01`, `E2E-SEC-01` | VERIFIED |
 | FR-PWA-001..003 | PWA & Offline | `public/sw.js`, `manifest.webmanifest`, `src/lib/offline-queue.ts` | `/billing` | `E2E-OFFLINE-01`, `E2E-PWA-A11Y-01` | VERIFIED |
 | NFR-001..008 | Non-Functional | SSE, Prisma locks, CSP/CSRF/RBAC, Docker Compose | All endpoints | `LOAD-01`, `SECURITY-PROBE`, `E2E-MOBILE-01`, `OPS-BK-01` | VERIFIED |
+| V11-BR-001..003 | Multi-Branch & Transfers | `src/server/services/branch.service.ts`, `src/app/api/branches/**` | `/admin`, `/api/branches/*` | `INT-V11-01`, `E2E-V11-01` | VERIFIED |
+| V11-TALLY-001 | Tally Prime XML Export | `src/server/services/tally.service.ts`, `src/app/api/reports/tally-xml` | `/reports`, `/api/reports/tally-xml` | `UNIT-TALLY-01`, `E2E-V11-01` | VERIFIED |
+| V11-ADP-001..002 | Paid Adapters & Webhooks | `src/server/adapters/payment.ts`, `notification.ts`, `src/app/api/webhooks/payment` | `/admin`, `/api/admin/adapters`, `/api/webhooks/payment` | `UNIT-V11-PAY-01`, `UNIT-V11-NTF-01`, `E2E-V11-01` | VERIFIED |

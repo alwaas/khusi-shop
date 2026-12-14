@@ -1,9 +1,9 @@
 # RALPH_STATUS
 
 - **Project Name:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP
-- **Current Phase:** Phase 7 – Maintenance, Handover & Final Release (COMPLETE)
-- **Current Iteration Number:** 7
-- **Current Active Task:** T-021 – Final Quality Loop, Release Report & Git Handover
+- **Current Phase:** Phase 7 – v1.1.0 Upgrade Roadmap Complete (VERIFIED)
+- **Current Iteration Number:** 8
+- **Current Active Task:** T-025 – v1.1.0 Regression, Docs & Release Verification
 - **Overall Verified Completion Percentage:** 98.8%
 - **Phase-Wise Completion Percentage:**
   - Phase 1 (Requirements): 100%
@@ -12,18 +12,18 @@
   - Phase 4 (Test Planning): 100%
   - Phase 5 (Test Execution & Defect Fixing): 100%
   - Phase 6 (Production Deployment & Docs): 100% (local Docker CLI execution noted in `BLK-001`)
-  - Phase 7 (Maintenance & Handover): 100%
-- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `next build` (exit 0, 46 static/dynamic routes)
+  - Phase 7 (Maintenance, Handover & v1.1.0 Upgrade): 100%
+- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `next build` (exit 0, 53 static/dynamic routes)
 - **Last Successful Test Run:**
-  - Vitest Unit & Integration: 26/26 passed (`pnpm run test:coverage`)
-  - Playwright E2E (Desktop Chrome & Mobile Pixel 5): 10/10 passed (`pnpm run test:e2e`)
+  - Vitest Unit & Integration: 30/30 passed (`pnpm run test:coverage`)
+  - Playwright E2E (Desktop Chrome & Mobile Pixel 5): 14/14 passed (`pnpm run test:e2e`)
   - Load Test: 600/600 requests, 0 errors, 20-user p95 = 261.27 ms (`pnpm run test:load`)
   - Security Probes: 6/6 passed (`tests/load/security-probe.mjs`)
   - Backup/Restore Drill: Verified into `khusi_erp_restore_verify` (`0` mismatches)
 - **Open Defects:** 0
 - **Security Issues:** 0 runtime vulnerabilities (6 upstream transitive advisories in `pnpm audit --prod` documented)
 - **Blockers:** `BLK-001` (Docker CLI absent on local Windows workstation; mitigated via full Compose/Caddy/Dockerfile authoring + local PG 18.3 runtime verification)
-- **Last Completed Task:** T-021 (Phase 7 Quality Loop & Final Release Report)
-- **Next Task:** Release complete — ready for deployment
-- **Last Verified Git Commit:** Pending final release commit
-- **Timestamp of Last Progress Update:** 2026-12-14T16:08:00+05:30
+- **Last Completed Task:** T-025 (v1.1.0 Multi-Branch Transfers, Tally XML Export & Paid Provider Adapters Verified)
+- **Next Task:** Ready for daily shop operations / production deployment
+- **Last Verified Git Commit:** Pending v1.1.0 commit
+- **Timestamp of Last Progress Update:** 2026-12-14T18:15:00+05:30

@@ -100,12 +100,20 @@ export default function ReportsPage() {
               Sales, GST HSN summary, stock velocity, Udhaar ageing & gated profit analytics
             </p>
           </div>
-          <a
-            href={`/api/reports/export?from=${from}&to=${to}`}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
-          >
-            <Download className="h-4 w-4" /> Export Excel (.xlsx)
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`/api/reports/export?from=${from}&to=${to}`}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
+            >
+              <Download className="h-4 w-4" /> Export Excel (.xlsx)
+            </a>
+            <a
+              href={`/api/reports/tally-xml?from=${from}&to=${to}`}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <Download className="h-4 w-4" /> Export Tally XML (.xml)
+            </a>
+          </div>
         </div>
 
         {/* Date Filter Bar */}

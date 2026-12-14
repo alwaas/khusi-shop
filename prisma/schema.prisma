@@ -28,6 +28,8 @@ enum MovementType {
   DAMAGE_OUT
   MANUAL_ADJUSTMENT
   OPENING_STOCK
+  TRANSFER_OUT
+  TRANSFER_IN
 }
 
 enum PaymentMode {
@@ -144,6 +146,8 @@ model Branch {
   auditLogs      AuditLog[]
   settings       Setting?
   realtimeEvents RealtimeEvent[]
+  transfersOut   BranchTransfer[] @relation("TransferFromBranch")
+  transfersIn    BranchTransfer[] @relation("TransferToBranch")
 
   @@map("branches")
 }
@@ -192,6 +196,7 @@ model User {
   announcements      Announcement[]
   importJobs         ImportJob[]
   auditLogs          AuditLog[]
+  branchTransfers    BranchTransfer[]
 
   @@index([branchId, roleId])
   @@map("users")
@@ -378,6 +383,8 @@ model ItemVariant {
   saleItems      SaleItem[]
   returnItems    ReturnItem[]
   customPrices   CustomerVariantPrice[]
+  transferOutItems BranchTransferItem[] @relation("TransferSourceVariant")
+  transferInItems  BranchTransferItem[] @relation("TransferTargetVariant")
 
   @@unique([branchId, sku])
   @@unique([branchId, barcode])
@@ -788,4 +795,38 @@ model RealtimeEvent {
 
   @@index([branchId, id])
   @@map("realtime_events")
+}
+
+model BranchTransfer {
+  id              String   @id @default(cuid())
+  transferNumber  String   @unique
+  fromBranchId    String
+  toBranchId      String
+  notes           String?
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  fromBranch Branch               @relation("TransferFromBranch", fields: [fromBranchId], references: [id])
+  toBranch   Branch               @relation("TransferToBranch", fields: [toBranchId], references: [id])
+  createdBy  User                 @relation(fields: [createdByUserId], references: [id])
+  items      BranchTransferItem[]
+
+  @@index([fromBranchId, createdAt])
+  @@index([toBranchId, createdAt])
+  @@map("branch_transfers")
+}
+
+model BranchTransferItem {
+  id              String @id @default(cuid())
+  transferId      String
+  sourceVariantId String
+  targetVariantId String
+  sku             String
+  quantity        Int
+
+  transfer      BranchTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  sourceVariant ItemVariant    @relation("TransferSourceVariant", fields: [sourceVariantId], references: [id])
+  targetVariant ItemVariant    @relation("TransferTargetVariant", fields: [targetVariantId], references: [id])
+
+  @@map("branch_transfer_items")
 }

@@ -4,6 +4,14 @@ All notable changes to the **Khusi Mobile Accessories Shop — Inventory, Billin
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- **Multi-Branch & Atomic Transfers:** Prisma migration `20261214120428_v1_1_branches_transfers` (`TRANSFER_OUT`/`TRANSFER_IN`, `BranchTransfer`, `BranchTransferItem`), `src/server/services/branch.service.ts` (`FOR UPDATE` locked cross-branch stock transfers + automatic target variant & `Setting`/`LateFeeRule`/walk-in initialization), `/api/branches`, `/api/branches/switch`, `/api/branches/transfers`, and Admin UI tab.
+- **Tally Prime XML Accounting Export:** `src/server/services/tally.service.ts` + `/api/reports/tally-xml` + `/reports` Export Tally XML link.
+- **Disabled-by-Default Paid Provider Adapters & Signed Webhooks:** Env-gated `RazorpayStubProvider`, `CashfreeStubProvider` (timing-safe HMAC-SHA256 verification), `WhatsAppCloudStubProvider`, and `SmsStubProvider`, plus `/api/admin/adapters`, `/api/webhooks/payment`, `.env.example` documentation, and Admin UI Integrations tab.
+- **Verification:** `tests/unit/v11-adapters-and-tally.test.ts`, `tests/integration/v11.integration.test.ts`, and `tests/e2e/v11.e2e.spec.ts` across Desktop & Mobile Chrome.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added
