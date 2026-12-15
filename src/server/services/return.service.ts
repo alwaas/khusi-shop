@@ -5,12 +5,14 @@ import {
   ReturnSettlement,
   ReturnType,
   SaleStatus,
+  SupplierLedgerEntryType,
 } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
 import { type AuthUser } from "../rbac";
 import { applyStockMovementTx } from "./inventory.service";
 import { appendLedgerEntryTx } from "./ledger.service";
+import { appendSupplierLedgerEntryTx } from "./supplier-ledger.service";
 import { writeAuditLog } from "../audit";
 
 export interface ReturnLineInput {
@@ -326,6 +328,20 @@ export async function processReturn(
         referenceId: ret.id,
         reason: `Purchase Return to ${supplier.name}`,
         performedByUserId: actor.id,
+      });
+    }
+
+    if (totalPurchaseReturnPaise > 0n) {
+      await appendSupplierLedgerEntryTx(tx, {
+        branchId,
+        supplierId: supplier.id,
+        entryType: SupplierLedgerEntryType.PURCHASE_RETURN,
+        debitPaise: totalPurchaseReturnPaise,
+        referenceType: "RETURN",
+        referenceId: ret.id,
+        description: `Purchase Return (${input.settlement}) to ${supplier.name}`,
+        idempotencyKey: `ret-sle-${ret.id}`,
+        createdByUserId: actor.id,
       });
     }
 

@@ -21,10 +21,42 @@ interface PreviewRow {
 }
 
 export default function PurchasesPage() {
-  const [tab, setTab] = useState<"manual" | "import" | "history">("manual");
+  const [tab, setTab] = useState<"manual" | "import" | "history" | "suppliers">(
+    "manual"
+  );
   const [suppliers, setSuppliers] = useState<
-    Array<{ id: string; name: string }>
+    Array<{
+      id: string;
+      name: string;
+      phone?: string;
+      currentBalancePaise?: number;
+    }>
   >([]);
+  const [totalPayablePaise, setTotalPayablePaise] = useState(0);
+  const [selectedSupId, setSelectedSupId] = useState("");
+  const [supStatement, setSupStatement] = useState<{
+    supplier: {
+      id: string;
+      name: string;
+      phone: string;
+      currentBalancePaise: number;
+    };
+    entries: Array<{
+      id: string;
+      entryType: string;
+      creditPaise: number;
+      debitPaise: number;
+      balanceAfterPaise: number;
+      description: string;
+      createdAt: string;
+    }>;
+  } | null>(null);
+  const [supPayForm, setSupPayForm] = useState({
+    amountRupees: "",
+    paymentMode: "BANK_TRANSFER",
+    referenceNo: "",
+    notes: "",
+  });
   const [variants, setVariants] = useState<
     Array<{ id: string; sku: string; item: { name: string } }>
   >([]);
@@ -81,18 +113,30 @@ export default function PurchasesPage() {
     rows: PreviewRow[];
   } | null>(null);
 
+  const loadSupplierStatement = useCallback(async (supId: string) => {
+    if (!supId) return;
+    const res = await fetch(`/api/suppliers/${supId}/ledger`);
+    if (res.ok) {
+      setSupStatement(await res.json());
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
-    const [metaRes, varRes, purRes, jobRes] = await Promise.all([
-      fetch("/api/catalog/meta"),
+    const [supRes, varRes, purRes, jobRes] = await Promise.all([
+      fetch("/api/suppliers"),
       fetch("/api/variants?pageSize=200"),
       fetch("/api/purchases"),
       fetch("/api/imports/jobs"),
     ]);
 
-    if (metaRes.ok) {
-      const mj = await metaRes.json();
-      setSuppliers(mj.suppliers || []);
-      if (mj.suppliers?.[0]?.id) setSupplierId((p) => p || mj.suppliers[0].id);
+    if (supRes.ok) {
+      const sj = await supRes.json();
+      setSuppliers(sj.data || []);
+      setTotalPayablePaise(sj.totalPayablePaise || 0);
+      if (sj.data?.[0]?.id) {
+        setSupplierId((p) => p || sj.data[0].id);
+        setSelectedSupId((p) => p || sj.data[0].id);
+      }
     }
     if (varRes.ok) {
       const vj = await varRes.json();
@@ -121,6 +165,41 @@ export default function PurchasesPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (selectedSupId && tab === "suppliers") {
+      loadSupplierStatement(selectedSupId);
+    }
+  }, [selectedSupId, tab, loadSupplierStatement]);
+
+  const handleSupplierPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSupId) return;
+    setStatusMsg(null);
+    const idempotencyKey =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `suppay-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const res = await fetch(`/api/suppliers/${selectedSupId}/ledger`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...supPayForm, idempotencyKey }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg(data?.error?.message || "Failed to record supplier payment");
+      return;
+    }
+    setSupPayForm({
+      amountRupees: "",
+      paymentMode: "BANK_TRANSFER",
+      referenceNo: "",
+      notes: "",
+    });
+    setStatusMsg("Supplier payment recorded and Payable Khata updated!");
+    await loadAll();
+    await loadSupplierStatement(selectedSupId);
+  };
 
   const handleManualPurchase = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,6 +297,10 @@ export default function PurchasesPage() {
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
           {[
             { id: "manual", label: "Manual Purchase Entry" },
+            {
+              id: "suppliers",
+              label: `Supplier Khata & Payables (${suppliers.length})`,
+            },
             { id: "import", label: "Excel / CSV Bulk Import" },
             { id: "history", label: `Import History (${importJobs.length})` },
           ].map((t) => (
@@ -568,6 +651,156 @@ export default function PurchasesPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {tab === "suppliers" && (
+          <div className="space-y-5">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+              <span className="text-xs font-semibold text-amber-800">
+                Total Distributor Payable (All Active Suppliers)
+              </span>
+              <p className="tabular-nums mt-1 text-2xl font-bold text-amber-900 dark:text-amber-200">
+                {inr(totalPayablePaise)}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="space-y-2 rounded-xl border bg-white p-4 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="text-sm font-bold">Distributors & Suppliers</h2>
+                <div className="divide-y text-xs">
+                  {suppliers.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelectedSupId(s.id)}
+                      className={`flex w-full items-center justify-between py-2.5 text-left ${
+                        selectedSupId === s.id
+                          ? "font-bold text-blue-700"
+                          : "text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      <span>{s.name}</span>
+                      <span className="tabular-nums font-bold">
+                        {inr(s.currentBalancePaise ?? 0)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 lg:col-span-8">
+                <form
+                  onSubmit={handleSupplierPayment}
+                  className="space-y-3 rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <h3 className="text-sm font-bold">
+                    Record Payment to{" "}
+                    {supStatement?.supplier.name || "Selected Supplier"}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                    <input
+                      required
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      placeholder="Amount (Rs.)"
+                      value={supPayForm.amountRupees}
+                      onChange={(e) =>
+                        setSupPayForm({
+                          ...supPayForm,
+                          amountRupees: e.target.value,
+                        })
+                      }
+                      className="min-h-[38px] rounded border px-3 text-xs dark:bg-slate-800"
+                    />
+                    <select
+                      value={supPayForm.paymentMode}
+                      onChange={(e) =>
+                        setSupPayForm({
+                          ...supPayForm,
+                          paymentMode: e.target.value,
+                        })
+                      }
+                      className="min-h-[38px] rounded border px-2 text-xs dark:bg-slate-800"
+                    >
+                      <option value="BANK_TRANSFER">NEFT / Bank</option>
+                      <option value="UPI">UPI</option>
+                      <option value="CASH">Cash</option>
+                    </select>
+                    <input
+                      placeholder="UTR / Ref #"
+                      value={supPayForm.referenceNo}
+                      onChange={(e) =>
+                        setSupPayForm({
+                          ...supPayForm,
+                          referenceNo: e.target.value,
+                        })
+                      }
+                      className="min-h-[38px] rounded border px-3 text-xs dark:bg-slate-800"
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-[38px] rounded-lg bg-blue-700 px-3 text-xs font-semibold text-white"
+                    >
+                      Pay Supplier
+                    </button>
+                  </div>
+                </form>
+
+                {supStatement && (
+                  <div className="overflow-x-auto rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h3 className="text-sm font-bold">
+                        Supplier Payable Ledger — {supStatement.supplier.name}
+                      </h3>
+                      <span className="tabular-nums text-xs font-bold text-amber-700">
+                        Payable:{" "}
+                        {inr(supStatement.supplier.currentBalancePaise)}
+                      </span>
+                    </div>
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                          <th className="p-2">Date</th>
+                          <th className="p-2">Type</th>
+                          <th className="p-2">Description</th>
+                          <th className="p-2 text-right">Purchase (+)</th>
+                          <th className="p-2 text-right">Paid/Ret (-)</th>
+                          <th className="p-2 text-right">Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {supStatement.entries.map((entry) => (
+                          <tr key={entry.id}>
+                            <td className="p-2">
+                              {formatDateTime(entry.createdAt)}
+                            </td>
+                            <td className="p-2 font-semibold">
+                              {entry.entryType}
+                            </td>
+                            <td className="p-2">{entry.description}</td>
+                            <td className="tabular-nums p-2 text-right">
+                              {entry.creditPaise > 0
+                                ? inr(entry.creditPaise)
+                                : "-"}
+                            </td>
+                            <td className="tabular-nums p-2 text-right text-emerald-700">
+                              {entry.debitPaise > 0
+                                ? inr(entry.debitPaise)
+                                : "-"}
+                            </td>
+                            <td className="tabular-nums p-2 text-right font-bold">
+                              {inr(entry.balanceAfterPaise)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>

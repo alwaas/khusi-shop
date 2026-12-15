@@ -4,6 +4,13 @@ All notable changes to the **Khusi Mobile Accessories Shop — Inventory, Billin
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-15
+
+### Added
+- **Supplier Payable Khata (`SupplierLedgerEntry`):** Migration `20261215101558_v1_4_supplier_khata_and_expenses` adding `openingBalancePaise` + `currentBalancePaise` on `Supplier` (with historical purchase backfill), row-locked `appendSupplierLedgerEntryTx`, automatic ledger posting inside `createPurchase` & `PURCHASE_RETURN`, `/api/suppliers`, `/api/suppliers/[id]/ledger`, and **Supplier Khata & Payables** tab in `/purchases`.
+- **Daily Shop Cashbook & Operating Expenses (`ShopExpense`):** Added `ShopExpense` (`RENT`, `ELECTRICITY`, `SALARY`, `COURIER`, `MAINTENANCE`, `TEA_SNACKS`, `OTHER`), `getCashbookAndExpensesSummary` (Cash Drawer In/Out & `VIEW_PROFIT`-gated Net Profit = Gross Profit - Operating Expenses), `/api/expenses`, and **Cashbook & Expenses** tab in `/reports`.
+- **Verification:** `INT-V14-01` in `tests/integration/v11.integration.test.ts`, expanded `tests/e2e/v11.e2e.spec.ts` & `tests/load/security-probe.mjs` (36/36 Vitest + 14/14 Playwright E2E + 0 stock/customer/supplier ledger mismatches).
+
 ## [1.3.0] - 2026-12-14
 
 ### Added

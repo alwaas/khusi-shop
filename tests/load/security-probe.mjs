@@ -124,6 +124,14 @@ async function main() {
     }
   }
 
+  // 8. v1.4 Supplier Khata & Shop Expenses RBAC
+  const staffSuppliers = await fetch(`${BASE_URL}/api/suppliers`, { headers: { cookie: staffCookie } });
+  assert(staffSuppliers.status === 403, `Staff must get 403 on supplier payables, got ${staffSuppliers.status}`);
+  const staffExpenses = await fetch(`${BASE_URL}/api/expenses`, { headers: { cookie: staffCookie } });
+  assert(staffExpenses.status === 403, `Staff must get 403 on cashbook & expenses, got ${staffExpenses.status}`);
+  const custSuppliers = await fetch(`${BASE_URL}/api/suppliers`, { headers: { cookie: custCookie } });
+  assert(custSuppliers.status === 403, `Customer must get 403 on supplier payables, got ${custSuppliers.status}`);
+
   console.log(
     JSON.stringify(
       {
@@ -133,7 +141,7 @@ async function main() {
           "Unauthenticated 401 guard",
           "Cross-origin CSRF 403 rejection",
           "SQL injection parameterized query safety",
-          "Staff RBAC purchase cost, consolidated P&L & forecast cost restriction",
+          "Staff RBAC purchase cost, consolidated P&L, forecast cost & supplier/expense restriction",
           "Customer IDOR & admin/E-Way Bill/receipt isolation 403 protection",
         ],
       },

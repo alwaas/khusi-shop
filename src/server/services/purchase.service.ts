@@ -1,8 +1,9 @@
-import { MovementType } from "@prisma/client";
+import { MovementType, SupplierLedgerEntryType } from "@prisma/client";
 import { prisma } from "../db";
 import { AppError } from "../errors";
 import { type AuthUser } from "../rbac";
 import { applyStockMovementTx } from "./inventory.service";
+import { appendSupplierLedgerEntryTx } from "./supplier-ledger.service";
 import { writeAuditLog } from "../audit";
 import { Decimal } from "@/lib/money";
 
@@ -115,6 +116,18 @@ export async function createPurchase(
         performedByUserId: actor.id,
       });
     }
+
+    await appendSupplierLedgerEntryTx(tx, {
+      branchId,
+      supplierId: supplier.id,
+      entryType: SupplierLedgerEntryType.PURCHASE,
+      creditPaise: purchase.grandTotalPaise,
+      referenceType: "PURCHASE",
+      referenceId: purchase.id,
+      description: `Purchase Invoice ${purchase.supplierInvNo}`,
+      idempotencyKey: `pur-sle-${purchase.id}`,
+      createdByUserId: actor.id,
+    });
 
     await writeAuditLog(
       {

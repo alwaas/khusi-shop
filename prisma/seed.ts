@@ -19,6 +19,8 @@ import {
   ReturnSettlement,
   NotificationEventType,
   NotificationChannel,
+  SupplierLedgerEntryType,
+  ExpenseCategory,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { DEFAULT_ROLE_PERMISSIONS } from "../src/server/rbac";
@@ -2244,6 +2246,26 @@ export async function runSeed(client: PrismaClient = prisma) {
     });
   }
 
+  const supAfterPur = await client.supplier.update({
+    where: { id: suppliers[0]!.id },
+    data: { currentBalancePaise: { increment: purchase.grandTotalPaise } },
+  });
+  await client.supplierLedgerEntry.create({
+    data: {
+      branchId: branch.id,
+      supplierId: suppliers[0]!.id,
+      entryType: SupplierLedgerEntryType.PURCHASE,
+      creditPaise: purchase.grandTotalPaise,
+      debitPaise: 0n,
+      balanceAfterPaise: supAfterPur.currentBalancePaise,
+      referenceType: "PURCHASE",
+      referenceId: purchase.id,
+      description: `Purchase Invoice ${purchase.supplierInvNo}`,
+      idempotencyKey: `pur-sle-${purchase.id}`,
+      createdByUserId: ownerUser.id,
+    },
+  });
+
   // 10. Sample Sales (Full paid retail, Partial wholesale Udhaar, Overdue wholesale)
   const fy = getIndianFinancialYear();
   let seq = 0;
@@ -2575,6 +2597,33 @@ export async function runSeed(client: PrismaClient = prisma) {
       title: "Khusi ERP Seeded & Ready",
       message: `${productTemplates.length} mobile accessory products and ${createdVariants.length} variants loaded.`,
     },
+  });
+
+  // 14. Sample Daily Operating Expenses
+  await client.shopExpense.createMany({
+    data: [
+      {
+        branchId: branch.id,
+        category: ExpenseCategory.ELECTRICITY,
+        amountPaise: 185000n,
+        paymentMode: PaymentMode.UPI,
+        description: "Monthly Shop Electricity & AC Bill",
+        referenceNo: "UPPCL-DEC-26",
+        expenseDate: new Date(Date.now() - 3 * 86_400_000),
+        idempotencyKey: "seed-exp-elec-1",
+        createdByUserId: ownerUser.id,
+      },
+      {
+        branchId: branch.id,
+        category: ExpenseCategory.COURIER,
+        amountPaise: 32000n,
+        paymentMode: PaymentMode.CASH,
+        description: "Delhi parcel transport & Porter auto",
+        expenseDate: new Date(Date.now() - 1 * 86_400_000),
+        idempotencyKey: "seed-exp-cour-1",
+        createdByUserId: ownerUser.id,
+      },
+    ],
   });
 
   console.log(

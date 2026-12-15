@@ -97,5 +97,22 @@ test.describe("v1.1 Upgrade Features E2E Verification", () => {
     await expect(page.getByText(/Camera Barcode Scanner/i)).toBeVisible();
     await page.fill('input[aria-label="Manual barcode fallback"]', "KH-");
     await page.getByRole("button", { name: /Lookup/i }).click();
+
+    // 6. v1.4: Supplier Payable Khata payment + Daily Cashbook & Shop Expenses
+    await page.goto(`${url}/purchases`);
+    await page.getByRole("button", { name: /Supplier Khata & Payables/i }).click();
+    await expect(page.getByText(/Total Distributor Payable/i)).toBeVisible();
+    await page.fill('input[placeholder="Amount (Rs.)"]', "100");
+    await page.fill('input[placeholder="UTR / Ref #"]', `UTR-${Date.now().toString().slice(-5)}`);
+    await page.getByRole("button", { name: /Pay Supplier/i }).click();
+    await expect(page.getByText(/Supplier payment recorded/i)).toBeVisible();
+
+    await page.goto(`${url}/reports`);
+    await page.getByRole("button", { name: /Cashbook & Expenses/i }).click();
+    await expect(page.getByText(/Net Cash Drawer/i)).toBeVisible();
+    await page.fill('input[placeholder="Amount (Rs.)"]', "50");
+    await page.fill('input[placeholder*="Shop Electricity Bill"]', "E2E Courier Expense");
+    await page.getByRole("button", { name: /Record Expense/i }).click();
+    await expect(page.getByText(/E2E Courier Expense/i).first()).toBeVisible();
   });
 });

@@ -164,6 +164,37 @@ interface ForecastPayload {
   }>;
 }
 
+interface CashbookPayload {
+  cashbook: {
+    cashInPaise: number;
+    digitalInPaise: number;
+    cashExpensesPaise: number;
+    digitalExpensesPaise: number;
+    cashSupplierOutPaise: number;
+    digitalSupplierOutPaise: number;
+    totalCashOutPaise: number;
+    netCashDrawerPaise: number;
+    totalExpensesPaise: number;
+    grossProfitPaise?: number;
+    netProfitPaise?: number;
+  };
+  expensesByCategory: Array<{
+    category: string;
+    count: number;
+    totalPaise: number;
+  }>;
+  expenses: Array<{
+    id: string;
+    category: string;
+    amountPaise: number;
+    paymentMode: string;
+    description: string;
+    referenceNo: string | null;
+    expenseDate: string;
+    createdByName: string;
+  }>;
+}
+
 export default function ReportsPage() {
   const [from, setFrom] = useState(() =>
     new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
@@ -174,6 +205,17 @@ export default function ReportsPage() {
     null
   );
   const [forecast, setForecast] = useState<ForecastPayload | null>(null);
+  const [cashbookData, setCashbookData] = useState<CashbookPayload | null>(
+    null
+  );
+  const [expForm, setExpForm] = useState({
+    category: "OTHER",
+    amountRupees: "",
+    paymentMode: "CASH",
+    description: "",
+    referenceNo: "",
+  });
+  const [expMsg, setExpMsg] = useState<string | null>(null);
   const [forbiddenMsg, setForbiddenMsg] = useState<string | null>(null);
   const [tab, setTab] = useState<
     | "sales"
@@ -181,6 +223,7 @@ export default function ReportsPage() {
     | "velocity"
     | "forecast"
     | "branches"
+    | "cashbook"
     | "dues"
     | "ledger-ops"
   >("sales");
@@ -196,14 +239,44 @@ export default function ReportsPage() {
     }
     if (res.ok) {
       setReport(await res.json());
-      const [cRes, fRes] = await Promise.all([
+      const [cRes, fRes, eRes] = await Promise.all([
         fetch(`/api/branches/consolidated?from=${from}&to=${to}`),
         fetch("/api/inventory/forecast?days=90"),
+        fetch(`/api/expenses?from=${from}&to=${to}`),
       ]);
       if (cRes.ok) setConsolidated(await cRes.json());
       if (fRes.ok) setForecast(await fRes.json());
+      if (eRes.ok) setCashbookData(await eRes.json());
     }
   }, [from, to]);
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setExpMsg(null);
+    const idempotencyKey =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `exp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const res = await fetch("/api/expenses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...expForm, idempotencyKey }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setExpMsg(data?.error?.message || "Failed to record expense");
+      return;
+    }
+    setExpForm({
+      category: "OTHER",
+      amountRupees: "",
+      paymentMode: "CASH",
+      description: "",
+      referenceNo: "",
+    });
+    setExpMsg("Operating expense recorded cleanly.");
+    await loadReport();
+  };
 
   useEffect(() => {
     loadReport();
@@ -347,6 +420,7 @@ export default function ReportsPage() {
                 { id: "velocity", label: "Fast / Slow / Dead Stock" },
                 { id: "forecast", label: "90-Day Forecast & Reorder" },
                 { id: "branches", label: "Multi-Branch Consolidation" },
+                { id: "cashbook", label: "Cashbook & Expenses" },
                 { id: "dues", label: "Dues & Ageing" },
                 { id: "ledger-ops", label: "Purchases / Payments / Returns" },
               ].map((t) => (
@@ -843,6 +917,142 @@ export default function ReportsPage() {
               </div>
             )}
           </>
+        )}
+
+        {tab === "cashbook" && cashbookData && (
+          <div className="space-y-4">
+            {expMsg && (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-medium text-blue-900">
+                {expMsg}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-xs text-slate-500">
+                  Cash In (Collections)
+                </span>
+                <p className="tabular-nums mt-1 text-xl font-bold text-emerald-700">
+                  {inr(cashbookData.cashbook.cashInPaise)}
+                </p>
+              </div>
+              <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-xs text-slate-500">Net Cash Drawer</span>
+                <p className="tabular-nums mt-1 text-xl font-bold text-blue-700">
+                  {inr(cashbookData.cashbook.netCashDrawerPaise)}
+                </p>
+              </div>
+              <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <span className="text-xs text-slate-500">
+                  Operating Expenses
+                </span>
+                <p className="tabular-nums mt-1 text-xl font-bold text-amber-700">
+                  {inr(cashbookData.cashbook.totalExpensesPaise)}
+                </p>
+              </div>
+              {cashbookData.cashbook.netProfitPaise !== undefined && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                  <span className="text-xs font-semibold text-emerald-800">
+                    Net Profit (After Expenses)
+                  </span>
+                  <p className="tabular-nums mt-1 text-xl font-bold text-emerald-800">
+                    {inr(cashbookData.cashbook.netProfitPaise)}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <form
+                onSubmit={handleAddExpense}
+                className="space-y-3 rounded-xl border bg-white p-4 lg:col-span-4 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h3 className="text-sm font-bold">Record Shop Expense</h3>
+                <select
+                  value={expForm.category}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, category: e.target.value })
+                  }
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                >
+                  <option value="RENT">Rent</option>
+                  <option value="ELECTRICITY">Electricity / Internet</option>
+                  <option value="SALARY">Staff Salary</option>
+                  <option value="COURIER">Courier / Transport</option>
+                  <option value="MAINTENANCE">Maintenance</option>
+                  <option value="TEA_SNACKS">Tea & Shop Misc</option>
+                  <option value="OTHER">Other</option>
+                </select>
+                <input
+                  required
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  placeholder="Amount (Rs.)"
+                  value={expForm.amountRupees}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, amountRupees: e.target.value })
+                  }
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <select
+                  value={expForm.paymentMode}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, paymentMode: e.target.value })
+                  }
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                >
+                  <option value="CASH">Cash Drawer</option>
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+                <input
+                  required
+                  placeholder="Description (e.g. Shop Electricity Bill)"
+                  value={expForm.description}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, description: e.target.value })
+                  }
+                  className="min-h-[38px] w-full rounded border px-3 text-xs dark:bg-slate-800"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[40px] w-full rounded-lg bg-blue-700 text-xs font-semibold text-white"
+                >
+                  Record Expense
+                </button>
+              </form>
+
+              <div className="overflow-x-auto rounded-xl border bg-white p-4 lg:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+                <h3 className="mb-2 text-sm font-bold">
+                  Expense Register ({cashbookData.expenses.length})
+                </h3>
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th className="p-2">Date</th>
+                      <th className="p-2">Category</th>
+                      <th className="p-2">Description</th>
+                      <th className="p-2">Mode</th>
+                      <th className="p-2 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {cashbookData.expenses.map((e) => (
+                      <tr key={e.id}>
+                        <td className="p-2">{formatDate(e.expenseDate)}</td>
+                        <td className="p-2 font-semibold">{e.category}</td>
+                        <td className="p-2">{e.description}</td>
+                        <td className="p-2">{e.paymentMode}</td>
+                        <td className="tabular-nums p-2 text-right font-bold text-amber-700">
+                          {inr(e.amountPaise)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </ErpShell>

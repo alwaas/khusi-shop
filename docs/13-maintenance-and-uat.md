@@ -28,3 +28,5 @@
 - [ ] Multi-branch stock transfer deducts source branch and provisions target branch atomically, and Consolidated P&L updates in `/reports`.
 - [ ] Accountant downloads Tally XML (`/api/reports/tally-xml`), GSTR-1 JSON (`/api/reports/gstr1-json`), NIC e-Invoice JSON, and E-Way Bill JSON cleanly.
 - [ ] Counter reprints a past invoice from **Recent Bills / Reprint** in **80mm Thermal POS** format and tests **Camera** barcode scanner fallback.
+- [ ] Owner records a wholesale distributor payment in **Supplier Khata & Payables** (`/purchases`) and verifies supplier balance reduces accurately.
+- [ ] Owner records a shop expense (`Electricity` / `Courier`) in **Cashbook & Expenses** (`/reports`) and verifies **Net Cash Drawer** and **Net Profit**.

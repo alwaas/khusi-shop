@@ -5,12 +5,11 @@
 ---
 
 ## 1. Executive Summary
-- **Unit & Integration Suites (Vitest):** **35 / 35 passed** (7 test files, 0 skipped).
+- **Unit & Integration Suites (Vitest):** **36 / 36 passed** (7 test files, 0 skipped).
 - **End-to-End Browser Suite (Playwright):** **14 / 14 passed** across Chromium Desktop (`1280×800`) and Chromium Mobile (`Pixel 5`), 0 skipped.
 - **Load & Concurrency Benchmark (`tests/load/load.mjs`):** **600 / 600 HTTP requests succeeded (`0` errors)**; Stage 20 RPS = **82.62** (p50 = **210.43 ms**, p95 = **376.66 ms** on single-node Windows localhost).
-- **OWASP Security Probes (`tests/load/security-probe.mjs`):** **All probes passed** (headers, 401, CSRF, SQLi, Staff RBAC/forecast/consolidated 403, Customer IDOR on ledger/E-Way Bill/80mm receipt).
-- **PostgreSQL Backup & Restore Drill (`scripts/backup.ps1` + `scripts/restore.ps1`):** **Verified** (`159,321` byte `.dump` restored into `khusi_erp_restore_verify` with `0` stock/ledger mismatches).
-- **Stock & Ledger SQL Reconciliation:** **0 stock mismatches**, **0 customer ledger mismatches**.
+- **OWASP Security Probes (`tests/load/security-probe.mjs`):** **All probes passed** (headers, 401, CSRF, SQLi, Staff RBAC/forecast/consolidated/supplier/expense 403, Customer IDOR on ledger/E-Way Bill/80mm receipt).
+- **Stock, Customer & Supplier Ledger SQL Reconciliation:** **0 stock mismatches**, **0 customer ledger mismatches**, **0 supplier ledger mismatches**.
 - **Open Critical / High Defects:** **0** (`DEF-001` through `DEF-004` closed & verified).
 
 ---

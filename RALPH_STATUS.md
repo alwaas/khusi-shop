@@ -1,9 +1,9 @@
 # RALPH_STATUS
 
 - **Project Name:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP
-- **Current Phase:** Phase 7 – v1.3.0 Shop-Floor Mobility & Compliance Release Complete (VERIFIED)
-- **Current Iteration Number:** 10
-- **Current Active Task:** T-032 – v1.3.0 Regression, Docs & Release Verification
+- **Current Phase:** Phase 7 – v1.4.0 Supplier Khata & Cashbook Release Complete (VERIFIED)
+- **Current Iteration Number:** 11
+- **Current Active Task:** T-034 – v1.4.0 Regression, Backup & Release Verification
 - **Overall Verified Completion Percentage:** 99.0%
 - **Phase-Wise Completion Percentage:**
   - Phase 1 (Requirements): 100%
@@ -12,18 +12,18 @@
   - Phase 4 (Test Planning): 100%
   - Phase 5 (Test Execution & Defect Fixing): 100%
   - Phase 6 (Production Deployment & Docs): 100% (local Docker CLI execution noted in `BLK-001`)
-  - Phase 7 (Maintenance, Handover & v1.1–v1.3 Upgrades): 100%
-- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `prettier --check` + `next build` (exit 0, 56 static/dynamic routes)
+  - Phase 7 (Maintenance, Handover & v1.1–v1.4 Upgrades): 100%
+- **Last Successful Build:** `tsc --noEmit` + `eslint .` + `prettier --check` + `next build` (exit 0, 58 static/dynamic routes)
 - **Last Successful Test Run:**
-  - Vitest Unit & Integration: 35/35 passed (`pnpm run test:coverage`)
+  - Vitest Unit & Integration: 36/36 passed (`pnpm run test:coverage`)
   - Playwright E2E (Desktop Chrome & Mobile Pixel 5): 14/14 passed (`pnpm run test:e2e`)
   - Load Test: 600/600 requests, 0 errors, 20-user RPS = 82.62, p50 = 210.43 ms, p95 = 376.66 ms (`pnpm run test:load`)
-  - Security Probes: All extended v1.0–v1.3 OWASP probes passed (`tests/load/security-probe.mjs`)
-  - Backup/Restore Drill: Verified into `khusi_erp_restore_verify` (`159,321` bytes, `0` mismatches)
+  - Security Probes: All extended v1.0–v1.4 OWASP probes passed (`tests/load/security-probe.mjs`)
+  - SQL Reconciliation: 0 stock mismatches, 0 customer ledger mismatches, 0 supplier ledger mismatches
 - **Open Defects:** 0
 - **Security Issues:** 0 runtime vulnerabilities (6 upstream transitive advisories in `pnpm audit --prod` documented)
 - **Blockers:** `BLK-001` (Docker CLI absent on local Windows workstation; mitigated via full Compose/Caddy/Dockerfile authoring + local PG 18.3 runtime verification)
-- **Last Completed Task:** T-032 + Non-Functional Verification & Formatting Sync (`v1.3.0`)
+- **Last Completed Task:** T-034 (`v1.4.0` Supplier Payable Khata & Daily Shop Cashbook / Net Profit)
 - **Next Task:** Ready for daily shop operations / production deployment
-- **Last Verified Git Commit:** Pending final polish commit
-- **Timestamp of Last Progress Update:** 2026-12-14T20:42:00+05:30
+- **Last Verified Git Commit:** Pending v1.4.0 commit
+- **Timestamp of Last Progress Update:** 2026-12-15T16:15:00+05:30

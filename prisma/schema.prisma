@@ -113,6 +113,23 @@ enum ImportStatus {
   FAILED
 }
 
+enum SupplierLedgerEntryType {
+  OPENING_BALANCE
+  PURCHASE
+  PAYMENT
+  PURCHASE_RETURN
+}
+
+enum ExpenseCategory {
+  RENT
+  ELECTRICITY
+  SALARY
+  COURIER
+  MAINTENANCE
+  TEA_SNACKS
+  OTHER
+}
+
 model Branch {
   id        String   @id @default(cuid())
   code      String   @unique
@@ -145,9 +162,11 @@ model Branch {
   importJobs     ImportJob[]
   auditLogs      AuditLog[]
   settings       Setting?
-  realtimeEvents RealtimeEvent[]
-  transfersOut   BranchTransfer[] @relation("TransferFromBranch")
-  transfersIn    BranchTransfer[] @relation("TransferToBranch")
+  realtimeEvents        RealtimeEvent[]
+  transfersOut          BranchTransfer[]      @relation("TransferFromBranch")
+  transfersIn           BranchTransfer[]      @relation("TransferToBranch")
+  supplierLedgerEntries SupplierLedgerEntry[]
+  shopExpenses          ShopExpense[]
 
   @@map("branches")
 }
@@ -195,8 +214,10 @@ model User {
   pushSubscriptions  PushSubscription[]
   announcements      Announcement[]
   importJobs         ImportJob[]
-  auditLogs          AuditLog[]
-  branchTransfers    BranchTransfer[]
+  auditLogs             AuditLog[]
+  branchTransfers       BranchTransfer[]
+  supplierLedgerEntries SupplierLedgerEntry[]
+  shopExpenses          ShopExpense[]
 
   @@index([branchId, roleId])
   @@map("users")
@@ -274,16 +295,19 @@ model Supplier {
   phone        String
   email        String?
   gstin        String?
-  address      String?
-  paymentTerms String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  address             String?
+  paymentTerms        String?
+  openingBalancePaise BigInt   @default(0)
+  currentBalancePaise BigInt   @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  branch    Branch        @relation(fields: [branchId], references: [id])
-  variants  ItemVariant[]
-  purchases Purchase[]
-  returns   Return[]
+  branch        Branch                @relation(fields: [branchId], references: [id])
+  variants      ItemVariant[]
+  purchases     Purchase[]
+  returns       Return[]
+  ledgerEntries SupplierLedgerEntry[]
 
   @@unique([branchId, name])
   @@map("suppliers")
@@ -833,4 +857,49 @@ model BranchTransferItem {
   targetVariant ItemVariant    @relation("TransferTargetVariant", fields: [targetVariantId], references: [id])
 
   @@map("branch_transfer_items")
+}
+
+model SupplierLedgerEntry {
+  id                String                  @id @default(cuid())
+  branchId          String
+  supplierId        String
+  entryType         SupplierLedgerEntryType
+  creditPaise       BigInt                  @default(0) // Increases payable to supplier (Purchase)
+  debitPaise        BigInt                  @default(0) // Reduces payable (Payment / Return)
+  balanceAfterPaise BigInt
+  paymentMode       PaymentMode?
+  referenceNo       String?
+  referenceType     String
+  referenceId       String
+  description       String
+  idempotencyKey    String                  @unique
+  createdByUserId   String
+  createdAt         DateTime                @default(now())
+
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  supplier  Supplier @relation(fields: [supplierId], references: [id])
+  createdBy User     @relation(fields: [createdByUserId], references: [id])
+
+  @@index([branchId, supplierId, createdAt])
+  @@map("supplier_ledger_entries")
+}
+
+model ShopExpense {
+  id              String          @id @default(cuid())
+  branchId        String
+  category        ExpenseCategory @default(OTHER)
+  amountPaise     BigInt
+  paymentMode     PaymentMode     @default(CASH)
+  description     String
+  referenceNo     String?
+  expenseDate     DateTime        @default(now())
+  idempotencyKey  String          @unique
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+
+  branch    Branch @relation(fields: [branchId], references: [id])
+  createdBy User   @relation(fields: [createdByUserId], references: [id])
+
+  @@index([branchId, expenseDate])
+  @@map("shop_expenses")
 }

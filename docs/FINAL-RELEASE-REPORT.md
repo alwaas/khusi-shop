@@ -1,6 +1,6 @@
-# FINAL RELEASE REPORT — v1.3.0
+# FINAL RELEASE REPORT — v1.4.0
 **Project:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP  
-**Release Date:** 2026-12-14  
+**Release Date:** 2026-12-15  
 **Verified Completion Score:** **99.0%**  
 
 ---
@@ -15,8 +15,8 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 4. **Fast Counter Billing, Thermal 80mm, Camera Scan & Offline Queue (`/billing`, `/api/sales`):** USB & Camera barcode scanning (`F2` + `CameraBarcodeModal`), automatic Retail/Wholesale/Bulk/Customer-Specific pricing, `decimal.js` + integer-paise CGST/SGST/IGST, FY-safe sequential invoice numbers, A4 GST Invoice + 80mm Thermal POS Receipt PDFs (`/api/sales/[id]/receipt`), Recent Bills Reprint drawer, NIC e-Invoice v1.1 + E-Way Bill JSON (`/api/sales/[id]/eway-bill`), IndexedDB offline billing queue with idempotent sync, and `capacitor.config.ts` Android wrapper readiness.
 5. **Customer Udhaar Khata & Portal (`/customers`, `/customers/[id]`, `/portal`):** Running balances, credit limits, ageing (`0-7`, `8-30`, `30+` days), Ledger PDF statements, and strictly isolated customer portal.
 6. **Payments & Conservative Late-Fee Engine (`/payments`, `/admin`, `/api/late-fees/*`):** Free UPI deep links + QR, 2-step UTR verification (`PENDING_VERIFICATION` -> `VERIFIED`), env-gated `Razorpay`/`Cashfree` adapters with timing-safe HMAC-SHA256 webhooks (`/api/webhooks/payment`), and idempotent `node-cron` late-fee engine (`0.05%/day` simple, 7-day grace, 10% cap).
-7. **Returns, Low Stock, Analytics, Tally XML & GSTR-1 (`/returns`, `/reports`, `/notifications`):** Partial/full returns (Restock vs Damaged, Credit Note vs Refund), Green/Amber/Red supplier purchase lists (PDF/Excel/WhatsApp), gated Profit & Margin reports (`VIEW_PROFIT`), GST HSN summary, 90-day predictive demand forecasting & reorder planner (`/api/inventory/forecast`), Tally Prime XML voucher export (`/api/reports/tally-xml`), GSTR-1 JSON export (`/api/reports/gstr1-json`), statutory NIC e-Invoice v1.1 JSON + IRN invoice PDF support (`/api/sales/[id]/einvoice`), and `wa.me` + In-App + Web Push + env-gated WhatsApp Cloud/SMS adapters.
-8. **Multi-Branch Operations, Transfers & Consolidated P&L (`/admin`, `/reports`, `/api/branches/*`):** Branch provisioning with isolated settings, late-fee rules, and walk-in customer, session branch switching (`/api/branches/switch`), atomic row-locked inter-branch stock transfers (`/api/branches/transfers`), and executive cross-branch consolidated P&L, stock value, and dues rollup (`/api/branches/consolidated`).
+7. **Returns, Low Stock, Analytics, Cashbook, Tally XML & GSTR-1 (`/returns`, `/reports`, `/notifications`):** Partial/full returns (Restock vs Damaged, Credit Note vs Refund), Green/Amber/Red supplier purchase lists (PDF/Excel/WhatsApp), gated Profit & Margin + **Daily Cashbook & Operating Expenses (Net Profit = Gross Profit - Expenses)** (`/api/expenses`), GST HSN summary, 90-day predictive demand forecasting & reorder planner (`/api/inventory/forecast`), Tally Prime XML voucher export (`/api/reports/tally-xml`), GSTR-1 JSON export (`/api/reports/gstr1-json`), statutory NIC e-Invoice v1.1 JSON + IRN invoice PDF support (`/api/sales/[id]/einvoice`), and `wa.me` + In-App + Web Push + env-gated WhatsApp Cloud/SMS adapters.
+8. **Multi-Branch Operations, Transfers, Supplier Khata & Consolidated P&L (`/admin`, `/purchases`, `/reports`, `/api/branches/*`):** Branch provisioning with isolated settings, late-fee rules, and walk-in customer, session branch switching (`/api/branches/switch`), atomic row-locked inter-branch stock transfers (`/api/branches/transfers`), executive cross-branch consolidated P&L (`/api/branches/consolidated`), and **Supplier Payable Khata & Distributor Payments** (`/api/suppliers`, `/api/suppliers/[id]/ledger`) wired into `createPurchase` & `PURCHASE_RETURN`.
 
 ## 3. Verified Completion Score Breakdown
 
@@ -35,12 +35,12 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 | **TOTAL** | **100%** | **99.0%** | **Exceeds 98% release target; 0 Critical/High open defects** |
 
 ## 4. Test, Coverage & Audit Summary
-- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run build` (`56/56` routes compiled).
-- **Unit & Integration (`pnpm run test:coverage`):** **35 / 35 passed** across 7 test suites (`forecast.service.ts` 100%, `branch.service.ts` 94.23%, `gst-filing.service.ts` 92.62%, `tally.service.ts` 93.33% alongside v1.0 critical modules).
+- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run format:check` (`0` errors), `pnpm run build` (`58/58` routes compiled).
+- **Unit & Integration (`pnpm run test:coverage`):** **36 / 36 passed** across 7 test suites.
 - **Playwright E2E (`pnpm run test:e2e`):** **14 / 14 passed** across `chromium-desktop` and `chromium-mobile` (`Pixel 5`).
 - **Load Test (`pnpm run test:load`):** Stage 20 users (`200` reqs) = `0` errors, `82.62` RPS, p50 `210.43 ms`, p95 `376.66 ms`; Stage 50 users (`400` reqs) = `0` errors, `94.67` RPS, p95 `688.05 ms` (single-node Windows localhost).
-- **Security Audit:** All OWASP probes passed (headers, 401, CSRF, SQLi, Staff 403 cost/profit/consolidated/forecast, Customer 403 IDOR on ledger/E-Way Bill/80mm receipt). `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.
-- **Database Integrity & Backup/Restore:** Live SQL reconciliation confirmed `0` stock mismatches and `0` ledger mismatches. `.\scripts\backup.ps1` (`159,321` bytes) restored cleanly via `.\scripts\restore.ps1` into `khusi_erp_restore_verify` (`79` items, `134` variants, `21` customers, `47` sales, `10` branch transfers, `0` mismatches).
+- **Security Audit:** All OWASP probes passed (headers, 401, CSRF, SQLi, Staff 403 cost/profit/consolidated/forecast/supplier/expense, Customer 403 IDOR on ledger/E-Way Bill/80mm receipt). `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.
+- **Database Integrity & Backup/Restore:** Live SQL reconciliation confirmed `0` stock mismatches, `0` customer ledger mismatches, and `0` supplier ledger mismatches. `.\scripts\backup.ps1` + `.\scripts\restore.ps1` verified cleanly into `khusi_erp_restore_verify`.
 
 ## 5. Seeded Demo Credentials (Change Immediately in Production!)
 - **Owner:** `owner@khusishop.local` / `KhusiOwner@2026`
