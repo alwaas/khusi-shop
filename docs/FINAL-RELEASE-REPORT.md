@@ -1,6 +1,6 @@
-# FINAL RELEASE REPORT — v1.4.0
+# FINAL RELEASE REPORT — v1.5.0
 **Project:** Khusi Mobile Accessories Shop — Inventory, Billing & Customer Ledger ERP  
-**Release Date:** 2026-12-15  
+**Release Date:** 2026-12-30  
 **Verified Completion Score:** **99.0%**  
 
 ---
@@ -35,9 +35,9 @@ Production-ready, self-hostable Retail + Wholesale Inventory, GST Billing, and U
 | **TOTAL** | **100%** | **99.0%** | **Exceeds 98% release target; 0 Critical/High open defects** |
 
 ## 4. Test, Coverage & Audit Summary
-- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run format:check` (`0` errors), `pnpm run build` (`58/58` routes compiled).
-- **Unit & Integration (`pnpm run test:coverage`):** **36 / 36 passed** across 7 test suites.
-- **Playwright E2E (`pnpm run test:e2e`):** **14 / 14 passed** across `chromium-desktop` and `chromium-mobile` (`Pixel 5`).
+- **Typecheck & Lint:** `pnpm run typecheck` (`0` errors), `pnpm run lint` (`0` errors, `0` warnings), `pnpm run format:check` (`0` errors), `pnpm run build` (`64` routes compiled).
+- **Unit & Integration (`pnpm run test:unit` / `pnpm run test:coverage`):** **27 / 27 unit tests passed** and **40 / 40 total unit+integration tests passed** across 8 test suites.
+- **Playwright E2E (`pnpm run test:e2e`):** **14 / 14 passed** across `chromium-desktop` and `chromium-mobile` (`Pixel 5`), covering v1.5 Proforma Quotations, 1-click invoice conversion, and Warranty & Serial/IMEI claims alongside core ERP flows.
 - **Load Test (`pnpm run test:load`):** Stage 20 users (`200` reqs) = `0` errors, `82.62` RPS, p50 `210.43 ms`, p95 `376.66 ms`; Stage 50 users (`400` reqs) = `0` errors, `94.67` RPS, p95 `688.05 ms` (single-node Windows localhost).
 - **Security Audit:** All OWASP probes passed (headers, 401, CSRF, SQLi, Staff 403 cost/profit/consolidated/forecast/supplier/expense, Customer 403 IDOR on ledger/E-Way Bill/80mm receipt). `pnpm audit --prod --audit-level=high` reported 6 upstream transitive `high` advisories (`postcss`, `effect`, `deepmerge-ts`, `zod`, `unzipper`) with no exposed exploit sinks in application routes.
 - **Database Integrity & Backup/Restore:** Live SQL reconciliation confirmed `0` stock mismatches, `0` customer ledger mismatches, and `0` supplier ledger mismatches. `.\scripts\backup.ps1` + `.\scripts\restore.ps1` verified cleanly into `khusi_erp_restore_verify`.

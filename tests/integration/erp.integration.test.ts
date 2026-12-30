@@ -41,6 +41,7 @@ beforeAll(async () => {
   const client = new PrismaClient({ datasources: { db: { url: TEST_DB_URL } } });
   await client.$executeRawUnsafe(`
     TRUNCATE TABLE
+      warranty_claims, quotation_items, quotations,
       shop_expenses, supplier_ledger_entries,
       branch_transfer_items, branch_transfers,
       realtime_events, audit_logs, import_jobs, announcements, push_subscriptions,

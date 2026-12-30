@@ -788,3 +788,208 @@ export async function generateThermalReceiptPdf(params: {
 
   return doc.save();
 }
+
+/**
+ * Generates an A4 Proforma Quotation / Estimate PDF (explicitly marked NOT a Tax Invoice).
+ */
+export async function generateQuotationPdf(params: {
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+  shopGstin: string | null;
+  quoteNumber: string;
+  createdAt: Date;
+  validUntil: Date;
+  customerName: string;
+  customerPhone: string;
+  pricingTier: string;
+  isInterState: boolean;
+  items: Array<{
+    itemNameSnapshot: string;
+    skuSnapshot: string;
+    hsnSnapshot: string;
+    quantity: number;
+    unitPricePaise: bigint;
+    taxablePaise: bigint;
+    gstPercent: number;
+    lineTotalPaise: bigint;
+  }>;
+  taxablePaise: bigint;
+  discountPaise: bigint;
+  cgstPaise: bigint;
+  sgstPaise: bigint;
+  igstPaise: bigint;
+  grandTotalPaise: bigint;
+  notes?: string | null;
+}): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595.28, 841.89]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  let y = 800;
+  const left = 40;
+  const right = 555;
+
+  page.drawText(asciiSafe(params.shopName), {
+    x: left,
+    y,
+    size: 16,
+    font: bold,
+    color: rgb(0.11, 0.25, 0.65),
+  });
+  page.drawText("ESTIMATE / QUOTATION", {
+    x: 390,
+    y,
+    size: 13,
+    font: bold,
+    color: rgb(0.06, 0.09, 0.16),
+  });
+  y -= 16;
+  page.drawText(asciiSafe(params.shopAddress), { x: left, y, size: 9, font });
+  page.drawText(`Quote #: ${params.quoteNumber}`, {
+    x: 390,
+    y,
+    size: 9,
+    font: bold,
+  });
+  y -= 13;
+  page.drawText(
+    `Phone: ${params.shopPhone} | GSTIN: ${params.shopGstin || "N/A"}`,
+    {
+      x: left,
+      y,
+      size: 9,
+      font,
+    }
+  );
+  page.drawText(
+    `Date: ${params.createdAt.toISOString().slice(0, 10)} | Valid: ${params.validUntil.toISOString().slice(0, 10)}`,
+    { x: 390, y, size: 8.5, font }
+  );
+
+  y -= 14;
+  page.drawLine({
+    start: { x: left, y },
+    end: { x: right, y },
+    thickness: 1,
+    color: rgb(0.8, 0.84, 0.9),
+  });
+  y -= 16;
+
+  page.drawText("Prepared For:", { x: left, y, size: 9, font: bold });
+  y -= 13;
+  page.drawText(
+    asciiSafe(
+      `${params.customerName} (${params.pricingTier}) - ${params.customerPhone}`
+    ),
+    {
+      x: left,
+      y,
+      size: 9.5,
+      font: bold,
+    }
+  );
+
+  y -= 20;
+  page.drawRectangle({
+    x: left,
+    y: y - 4,
+    width: right - left,
+    height: 18,
+    color: rgb(0.94, 0.96, 0.99),
+  });
+  page.drawText("Item / SKU", { x: left + 4, y, size: 8, font: bold });
+  page.drawText("HSN", { x: 260, y, size: 8, font: bold });
+  page.drawText("Qty", { x: 310, y, size: 8, font: bold });
+  page.drawText("Rate", { x: 350, y, size: 8, font: bold });
+  page.drawText("GST%", { x: 420, y, size: 8, font: bold });
+  page.drawText("Amount", { x: 485, y, size: 8, font: bold });
+  y -= 18;
+
+  for (const item of params.items) {
+    if (y < 140) break;
+    page.drawText(
+      asciiSafe(`${item.itemNameSnapshot} (${item.skuSnapshot})`.slice(0, 40)),
+      {
+        x: left + 4,
+        y,
+        size: 8.5,
+        font,
+      }
+    );
+    page.drawText(item.hsnSnapshot || "-", { x: 260, y, size: 8, font });
+    page.drawText(String(item.quantity), { x: 310, y, size: 8, font });
+    page.drawText(pdfMoney(item.unitPricePaise), { x: 350, y, size: 8, font });
+    page.drawText(`${item.gstPercent}%`, { x: 420, y, size: 8, font });
+    page.drawText(pdfMoney(item.lineTotalPaise), {
+      x: 485,
+      y,
+      size: 8.5,
+      font: bold,
+    });
+    y -= 15;
+  }
+
+  y -= 8;
+  page.drawLine({ start: { x: 340, y }, end: { x: right, y }, thickness: 0.8 });
+  y -= 15;
+  page.drawText(`Taxable: ${pdfMoney(params.taxablePaise)}`, {
+    x: 360,
+    y,
+    size: 9,
+    font,
+  });
+  y -= 13;
+  if (params.discountPaise > 0n) {
+    page.drawText(`Discount: -${pdfMoney(params.discountPaise)}`, {
+      x: 360,
+      y,
+      size: 9,
+      font,
+    });
+    y -= 13;
+  }
+  if (params.isInterState) {
+    page.drawText(`IGST: ${pdfMoney(params.igstPaise)}`, {
+      x: 360,
+      y,
+      size: 9,
+      font,
+    });
+    y -= 13;
+  } else {
+    page.drawText(
+      `CGST: ${pdfMoney(params.cgstPaise)} | SGST: ${pdfMoney(params.sgstPaise)}`,
+      {
+        x: 360,
+        y,
+        size: 9,
+        font,
+      }
+    );
+    y -= 13;
+  }
+  page.drawText(`Estimated Total: ${pdfMoney(params.grandTotalPaise)}`, {
+    x: 360,
+    y,
+    size: 11,
+    font: bold,
+  });
+
+  page.drawText(
+    "NOTE: Proforma Estimate only — not a GST Tax Invoice. Prices subject to stock availability.",
+    {
+      x: left,
+      y: 70,
+      size: 8,
+      font: bold,
+      color: rgb(0.45, 0.25, 0.05),
+    }
+  );
+  if (params.notes) {
+    page.drawText(asciiSafe(params.notes), { x: left, y: 54, size: 8, font });
+  }
+
+  return doc.save();
+}

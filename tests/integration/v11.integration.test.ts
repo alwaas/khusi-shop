@@ -26,6 +26,8 @@ import {
   recordShopExpense,
   recordSupplierPayment,
 } from "@/server/services/supplier-ledger.service";
+import { convertQuotationToSale, createQuotation } from "@/server/services/quotation.service";
+import { createWarrantyClaim, resolveWarrantyClaim } from "@/server/services/warranty.service";
 import { DEFAULT_ROLE_PERMISSIONS, type AuthUser } from "@/server/rbac";
 
 let ownerActor: AuthUser;
@@ -40,6 +42,7 @@ beforeAll(async () => {
   const client = new PrismaClient({ datasources: { db: { url: TEST_DB_URL } } });
   await client.$executeRawUnsafe(`
     TRUNCATE TABLE
+      warranty_claims, quotation_items, quotations,
       shop_expenses, supplier_ledger_entries,
       branch_transfer_items, branch_transfers,
       realtime_events, audit_logs, import_jobs, announcements, push_subscriptions,
@@ -243,5 +246,87 @@ describe("INT-V11-BRANCH-01: Multi-Branch Creation & Atomic Inter-Branch Stock T
     expect(cb.cashbook.netProfitPaise).toBe(
       (cb.cashbook.grossProfitPaise ?? 0n) - cb.cashbook.totalExpensesPaise
     );
+  });
+
+  it("INT-V15-01: Quotations preserve stock until 1-click conversion & Warranty replacements prevent double deduction", async () => {
+    const customer = await prisma.customer.findFirstOrThrow({
+      where: { branchId: mainBranchId, isWalkIn: false },
+    });
+    const variant = await prisma.itemVariant.findFirstOrThrow({
+      where: { branchId: mainBranchId, stockQty: { gte: 10 } },
+    });
+    const stockBefore = variant.stockQty;
+
+    const quote = await createQuotation(
+      {
+        customerId: customer.id,
+        validDays: 7,
+        notes: "Bulk accessory estimate",
+        items: [{ variantId: variant.id, quantity: 3 }],
+      },
+      ownerActor
+    );
+    expect(quote.quoteNumber).toContain("QT/");
+    expect(quote.grandTotalPaise).toBeGreaterThan(0n);
+
+    // Stock unchanged while only a Quotation
+    const varDuringQuote = await prisma.itemVariant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(varDuringQuote.stockQty).toBe(stockBefore);
+
+    const conv1 = await convertQuotationToSale(
+      quote.id,
+      { paidPaise: quote.grandTotalPaise, paymentMode: PaymentMode.CASH },
+      ownerActor
+    );
+    expect(conv1.alreadyConverted).toBe(false);
+    expect(conv1.sale.invoiceNumber).toContain("INV/");
+
+    const conv2 = await convertQuotationToSale(
+      quote.id,
+      { paidPaise: quote.grandTotalPaise, paymentMode: PaymentMode.CASH },
+      ownerActor
+    );
+    expect(conv2.alreadyConverted).toBe(true);
+
+    const varAfterConvert = await prisma.itemVariant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(varAfterConvert.stockQty).toBe(stockBefore - 3);
+
+    // Open and resolve Warranty replacement with atomic replacement stock check
+    const claim = await createWarrantyClaim(
+      {
+        customerId: customer.id,
+        variantId: variant.id,
+        saleId: conv1.sale.id,
+        serialOrImei: "SN-TEST-9911",
+        issueDescription: "Defective unit inside 6-month warranty",
+      },
+      ownerActor
+    );
+    expect(claim.claimNumber).toContain("WC-");
+
+    const res1 = await resolveWarrantyClaim(
+      claim.id,
+      {
+        status: "REPLACED",
+        resolutionNotes: "Swapped new piece",
+        deductReplacementStock: true,
+      },
+      ownerActor
+    );
+    expect(res1.replacementGiven).toBe(true);
+
+    const res2 = await resolveWarrantyClaim(
+      claim.id,
+      {
+        status: "REPLACED",
+        deductReplacementStock: true,
+      },
+      ownerActor
+    );
+    expect(res2.replacementGiven).toBe(true);
+
+    const varAfterWarranty = await prisma.itemVariant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(varAfterWarranty.stockQty).toBe(stockBefore - 4);
+    expect((await reconcileVariantStock(variant.id)).reconciled).toBe(true);
   });
 });

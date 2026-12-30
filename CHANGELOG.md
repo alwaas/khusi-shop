@@ -4,6 +4,14 @@ All notable changes to the **Khusi Mobile Accessories Shop — Inventory, Billin
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-30
+
+### Added
+- **Proforma Quotations / Estimates & 1-Click Conversion:** Added `Quotation` and `QuotationItem` models (`20261230150546_v1_5_quotations_and_warranty`), `quotation.service.ts` (`computeQuotationTotals`, `createQuotation`, idempotent `convertQuotationToSale` auto-handling Walk-in full payment), `generateQuotationPdf`, `/api/quotations/*`, plus **Save as Estimate / Quotation** & **Estimates / Quotes** modal in `/billing`.
+- **Warranty & Serial/IMEI Replacement Tracking:** Added `warrantyMonths` on `ItemVariant` and `WarrantyClaim` model, `warranty.service.ts` (`computeWarrantyEligibility`, `createWarrantyClaim`, stock-locked `resolveWarrantyClaim`), `/api/warranty/*`, and **Warranty & IMEI Claims** workspace tab in `/returns`.
+- **Vercel Serverless Deployment Readiness:** Added `vercel-build` (`prisma generate && next build`) in `package.json`, `vercel.json` Cron configuration, and `CRON_SECRET`-authenticated `/api/cron/late-fees`.
+- **Verification:** `tests/unit/v15-quotations-and-warranty.test.ts` (3 tests -> `27/27` unit tests total), `INT-V15-01` (`40/40` Vitest total), and expanded `tests/e2e/v11.e2e.spec.ts` (`14/14` Playwright E2E).
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

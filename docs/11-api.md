@@ -60,5 +60,11 @@ Full machine-readable specification: [`docs/openapi.yaml`](openapi.yaml).
 | `GET/POST /api/suppliers` | `CREATE_PURCHASE` | List active suppliers with payable balances & add new supplier |
 | `GET/POST /api/suppliers/[id]/ledger` | `CREATE_PURCHASE` | Supplier Payable Khata statement & idempotent supplier payment |
 | `GET/POST /api/expenses` | `VIEW_REPORTS` / `CREATE_PURCHASE` | Daily cashbook drawer, operating expenses & Net Profit (`VIEW_PROFIT`) |
+| `GET/POST /api/quotations` | `VIEW_ALL_SALES` / `CREATE_SALE` | List & create stock-free Proforma Quotations / Estimates |
+| `POST /api/quotations/[id]/convert` | `CREATE_SALE` | Atomically convert Quotation into a GST Invoice (`CONVERTED`) |
+| `GET /api/quotations/[id]/pdf` | Staff or Owning Customer | Download Proforma Estimate PDF |
+| `GET/POST /api/warranty` | `VIEW_INVENTORY` / `PROCESS_RETURN` | List & register customer Warranty / Serial / IMEI claims |
+| `PATCH /api/warranty/[id]` | `PROCESS_RETURN` | Resolve claim (`REPLACED` / `REPAIRED` / `REJECTED`) with atomic replacement guard |
+| `GET /api/cron/late-fees` | `Bearer CRON_SECRET` | Vercel Serverless Cron endpoint for daily idempotent late-fee assessment |
 | `GET /api/admin/adapters` | `MANAGE_SETTINGS` | Inspect runtime enabled/disabled status of paid adapters |
 | `POST /api/webhooks/payment` | Signed HMAC Webhook | Process Razorpay/Cashfree HMAC-verified payment webhooks |

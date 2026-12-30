@@ -107,6 +107,23 @@ export default function BillingPage() {
   const [showQr, setShowQr] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [showRecentBills, setShowRecentBills] = useState(false);
+  const [showQuotes, setShowQuotes] = useState(false);
+  const [quotes, setQuotes] = useState<
+    Array<{
+      id: string;
+      quoteNumber: string;
+      grandTotalPaise: number;
+      status: string;
+      validUntil: string;
+      customer: { name: string; phone: string };
+      convertedSale: { id: string; invoiceNumber: string } | null;
+    }>
+  >([]);
+  const [lastCreatedQuote, setLastCreatedQuote] = useState<{
+    id: string;
+    quoteNumber: string;
+    grandTotalPaise: number;
+  } | null>(null);
   const [recentSearch, setRecentSearch] = useState("");
   const [recentBills, setRecentBills] = useState<
     Array<{
@@ -134,6 +151,18 @@ export default function BillingPage() {
       }
     } catch {
       // Offline mode safely leaves recent list empty
+    }
+  }, []);
+
+  const loadQuotes = useCallback(async () => {
+    try {
+      const res = await fetch("/api/quotations");
+      if (res.ok) {
+        const json = await res.json();
+        setQuotes(json.data || []);
+      }
+    } catch {
+      // Offline mode safely leaves quote list empty
     }
   }, []);
 
@@ -417,6 +446,75 @@ export default function BillingPage() {
     }
   };
 
+  const handleSaveEstimate = async () => {
+    setErrorMsg(null);
+    if (!selectedCustomer || cart.length === 0) {
+      setErrorMsg("Select a customer and add items to save an estimate");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/quotations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerId: selectedCustomer.id,
+          pricingTierOverride:
+            pricingTierOverride === "AUTO" ? undefined : pricingTierOverride,
+          isInterState,
+          invoiceDiscountRupees: invoiceDiscountRupees || "0",
+          validDays: 7,
+          items: cart.map((l) => ({
+            variantId: l.variant.id,
+            quantity: l.quantity,
+            unitPriceRupeesOverride:
+              l.unitPricePaiseOverride !== null
+                ? paiseToRupeesInput(l.unitPricePaiseOverride)
+                : null,
+            discountRupees: paiseToRupeesInput(l.discountPaise),
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data?.error?.message || "Failed to save estimate");
+        return;
+      }
+      setLastCreatedQuote(data.quotation);
+      setCart([]);
+      setSyncNotice(
+        `Estimate ${data.quotation.quoteNumber} saved without deducting stock.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConvertQuote = async (quoteId: string) => {
+    setErrorMsg(null);
+    const quoteObj = quotes.find((q) => q.id === quoteId);
+    const res = await fetch(`/api/quotations/${quoteId}/convert`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        paidRupees:
+          quoteObj && quoteObj.grandTotalPaise > 0
+            ? paiseToRupeesInput(quoteObj.grandTotalPaise)
+            : "0",
+        paymentMode: "CASH",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setErrorMsg(data?.error?.message || "Failed to convert estimate");
+      return;
+    }
+    setShowQuotes(false);
+    setLastCreatedSale(data.sale);
+    loadCatalog();
+    loadQuotes();
+  };
+
   const handleDetectedBarcode = useCallback(
     (code: string) => {
       const clean = code.trim().toUpperCase();
@@ -474,6 +572,16 @@ export default function BillingPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowQuotes(true);
+                loadQuotes();
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+            >
+              Estimates / Quotes
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -933,6 +1041,27 @@ export default function BillingPage() {
                   ? "Generating Bill..."
                   : "Generate Bill (Bill Banao)"}
               </button>
+              <button
+                type="button"
+                disabled={submitting || cart.length === 0}
+                onClick={handleSaveEstimate}
+                className="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                Save as Estimate / Quotation (Kaccha Bill)
+              </button>
+              {lastCreatedQuote && (
+                <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                  <span>Quote {lastCreatedQuote.quoteNumber}</span>
+                  <a
+                    href={`/api/quotations/${lastCreatedQuote.id}/pdf`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-bold underline"
+                  >
+                    Estimate PDF
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Offline Queue Panel */}
@@ -1146,6 +1275,75 @@ export default function BillingPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Estimates / Quotations Modal */}
+        {showQuotes && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+            <div className="w-full max-w-2xl space-y-3 rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Proforma Estimates & Quotations
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowQuotes(false)}
+                  aria-label="Close quotations"
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="max-h-80 divide-y overflow-y-auto text-xs">
+                {quotes.length === 0 ? (
+                  <p className="py-6 text-center text-slate-500">
+                    No saved quotations yet.
+                  </p>
+                ) : (
+                  quotes.map((qt) => (
+                    <div
+                      key={qt.id}
+                      className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <p className="font-bold">
+                          {qt.quoteNumber} • {qt.customer.name} ({qt.status})
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Est. Total {inr(qt.grandTotalPaise)} • Valid till{" "}
+                          {qt.validUntil.slice(0, 10)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <a
+                          href={`/api/quotations/${qt.id}/pdf`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded border px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                        >
+                          Estimate PDF
+                        </a>
+                        {qt.status !== "CONVERTED" &&
+                        qt.status !== "CANCELLED" ? (
+                          <button
+                            type="button"
+                            onClick={() => handleConvertQuote(qt.id)}
+                            className="rounded bg-blue-700 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          >
+                            Convert to Bill
+                          </button>
+                        ) : qt.convertedSale ? (
+                          <span className="rounded bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-800">
+                            Billed: {qt.convertedSale.invoiceNumber}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

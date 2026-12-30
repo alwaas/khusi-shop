@@ -114,5 +114,33 @@ test.describe("v1.1 Upgrade Features E2E Verification", () => {
     await page.fill('input[placeholder*="Shop Electricity Bill"]', "E2E Courier Expense");
     await page.getByRole("button", { name: /Record Expense/i }).click();
     await expect(page.getByText(/E2E Courier Expense/i).first()).toBeVisible();
+
+    // 7. v1.5: Save Estimate / Quotation -> Estimate PDF -> 1-Click Convert to Bill + Warranty Claim
+    await page.goto(`${url}/billing`);
+    await page.getByRole("button", { name: /KH-/ }).first().click();
+    await page.getByRole("button", { name: /Save as Estimate \/ Quotation/i }).click();
+    await expect(page.getByText(/saved without deducting stock/i)).toBeVisible();
+
+    const estPdfHref = await page.getByRole("link", { name: /Estimate PDF/i }).getAttribute("href");
+    expect(estPdfHref).toBeTruthy();
+    const estPdfRes = await page.request.get(`${url}${estPdfHref}`);
+    expect(estPdfRes.status()).toBe(200);
+    expect(estPdfRes.headers()["content-type"]).toContain("application/pdf");
+
+    await page.getByRole("button", { name: /Estimates \/ Quotes/i }).click();
+    await page.getByRole("button", { name: /Convert to Bill/i }).first().click();
+    await expect(page.getByText(/Invoice INV\//i)).toBeVisible();
+    await page.getByRole("button", { name: /Start Next Bill/i }).click();
+
+    await page.goto(`${url}/returns`);
+    await page.getByRole("button", { name: /Warranty & IMEI Claims/i }).click();
+    await page.fill('input[placeholder*="Serial / IMEI"]', "SN-E2E-123");
+    await page.fill('input[placeholder*="Issue description"]', "E2E Charger Warranty Test");
+    await page.getByRole("button", { name: /Register Warranty Claim/i }).click();
+    await expect(page.getByText(/E2E Charger Warranty Test/i).first()).toBeVisible();
+
+    // Vercel cron endpoint rejects unauthenticated calls cleanly
+    const cronRes = await page.request.get(`${url}/api/cron/late-fees`);
+    expect([401, 503]).toContain(cronRes.status());
   });
 });

@@ -130,6 +130,22 @@ enum ExpenseCategory {
   OTHER
 }
 
+enum QuotationStatus {
+  DRAFT
+  SENT
+  CONVERTED
+  EXPIRED
+  CANCELLED
+}
+
+enum WarrantyStatus {
+  OPEN
+  IN_SERVICE
+  REPLACED
+  REPAIRED
+  REJECTED
+}
+
 model Branch {
   id        String   @id @default(cuid())
   code      String   @unique
@@ -167,6 +183,8 @@ model Branch {
   transfersIn           BranchTransfer[]      @relation("TransferToBranch")
   supplierLedgerEntries SupplierLedgerEntry[]
   shopExpenses          ShopExpense[]
+  quotations            Quotation[]
+  warrantyClaims        WarrantyClaim[]
 
   @@map("branches")
 }
@@ -218,6 +236,9 @@ model User {
   branchTransfers       BranchTransfer[]
   supplierLedgerEntries SupplierLedgerEntry[]
   shopExpenses          ShopExpense[]
+  quotationsCreated     Quotation[]
+  warrantyCreated       WarrantyClaim[] @relation("WarrantyCreatedBy")
+  warrantyResolved      WarrantyClaim[] @relation("WarrantyResolvedBy")
 
   @@index([branchId, roleId])
   @@map("users")
@@ -265,8 +286,10 @@ model Customer {
   payments      Payment[]
   ledgerEntries LedgerEntry[]
   returns       Return[]
-  notifications Notification[]
-  customPrices  CustomerVariantPrice[]
+  notifications  Notification[]
+  customPrices   CustomerVariantPrice[]
+  quotations     Quotation[]
+  warrantyClaims WarrantyClaim[]
 
   @@unique([branchId, phone])
   @@index([branchId, name])
@@ -395,6 +418,7 @@ model ItemVariant {
   rackLocation        String?
   reorderLevel        Int      @default(5)
   stockQty            Int      @default(0)
+  warrantyMonths      Int      @default(0)
   isActive            Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -409,6 +433,8 @@ model ItemVariant {
   customPrices   CustomerVariantPrice[]
   transferOutItems BranchTransferItem[] @relation("TransferSourceVariant")
   transferInItems  BranchTransferItem[] @relation("TransferTargetVariant")
+  quotationItems   QuotationItem[]
+  warrantyClaims   WarrantyClaim[]
 
   @@unique([branchId, sku])
   @@unique([branchId, barcode])
@@ -529,8 +555,10 @@ model Sale {
   createdBy   User         @relation(fields: [createdByUserId], references: [id])
   items       SaleItem[]
   payments    Payment[]
-  lateFeeRuns LateFeeRun[]
-  returns     Return[]
+  lateFeeRuns    LateFeeRun[]
+  returns        Return[]
+  convertedQuote Quotation?      @relation("ConvertedQuote")
+  warrantyClaims WarrantyClaim[]
 
   @@unique([branchId, financialYear, invoiceNumber])
   @@index([branchId, customerId, createdAt])
@@ -902,4 +930,92 @@ model ShopExpense {
 
   @@index([branchId, expenseDate])
   @@map("shop_expenses")
+}
+
+model Quotation {
+  id              String          @id @default(cuid())
+  branchId        String
+  customerId      String
+  quoteNumber     String
+  pricingTier     PricingTier     @default(RETAIL)
+  isInterState    Boolean         @default(false)
+  subtotalPaise   BigInt
+  discountPaise   BigInt          @default(0)
+  taxablePaise    BigInt
+  cgstPaise       BigInt          @default(0)
+  sgstPaise       BigInt          @default(0)
+  igstPaise       BigInt          @default(0)
+  grandTotalPaise BigInt
+  validUntil      DateTime
+  status          QuotationStatus @default(DRAFT)
+  convertedSaleId String?         @unique
+  notes           String?
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  branch        Branch          @relation(fields: [branchId], references: [id])
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  createdBy     User            @relation(fields: [createdByUserId], references: [id])
+  convertedSale Sale?           @relation("ConvertedQuote", fields: [convertedSaleId], references: [id])
+  items         QuotationItem[]
+
+  @@unique([branchId, quoteNumber])
+  @@index([branchId, status, createdAt])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id               String @id @default(cuid())
+  quotationId      String
+  variantId        String
+  itemNameSnapshot String
+  skuSnapshot      String
+  hsnSnapshot      String
+  quantity         Int
+  unitPricePaise   BigInt
+  discountPaise    BigInt @default(0)
+  taxablePaise     BigInt
+  gstPercent       Int
+  cgstPaise        BigInt @default(0)
+  sgstPaise        BigInt @default(0)
+  igstPaise        BigInt @default(0)
+  lineTotalPaise   BigInt
+
+  quotation Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  variant   ItemVariant @relation(fields: [variantId], references: [id])
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model WarrantyClaim {
+  id               String         @id @default(cuid())
+  branchId         String
+  claimNumber      String
+  customerId       String
+  variantId        String
+  saleId           String?
+  serialOrImei     String?
+  issueDescription String
+  status           WarrantyStatus @default(OPEN)
+  resolutionNotes  String?
+  replacementGiven Boolean        @default(false)
+  supplierRmaRef   String?
+  createdByUserId  String
+  resolvedByUserId String?
+  createdAt        DateTime       @default(now())
+  resolvedAt       DateTime?
+  updatedAt        DateTime       @updatedAt
+
+  branch     Branch      @relation(fields: [branchId], references: [id])
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  variant    ItemVariant @relation(fields: [variantId], references: [id])
+  sale       Sale?       @relation(fields: [saleId], references: [id])
+  createdBy  User        @relation("WarrantyCreatedBy", fields: [createdByUserId], references: [id])
+  resolvedBy User?       @relation("WarrantyResolvedBy", fields: [resolvedByUserId], references: [id])
+
+  @@unique([branchId, claimNumber])
+  @@index([branchId, status, createdAt])
+  @@map("warranty_claims")
 }
