@@ -44,7 +44,7 @@
 
 | Persona | Role | Goals & Pain Points |
 |---|---|---|
-| **Khusi Owner (Ramesh)** | `OWNER` | Needs full visibility into cash flow, profit margins, dead stock, staff activity, Udhaar dues, and backups. Worries about staff giving unauthorized discounts or viewing purchase margins. |
+| **Khusi Owner (Neeraj Kasaudhan)** | `OWNER` | Needs full visibility into cash flow, profit margins, dead stock, staff activity, Udhaar dues, and backups. Worries about staff giving unauthorized discounts or viewing purchase margins. |
 | **Counter Staff (Vikram)** | `STAFF` | Needs ultra-fast barcode/SKU search, <30s billing, quick UPI QR generation, and stock checks. Must NOT see purchase costs or net profit reports. |
 | **Shop Accountant (Priya)** | `ACCOUNTANT` | Needs GST summaries, purchase registers, customer ledger statements, payment verification, return credit notes, and Excel/PDF exports. |
 | **Wholesale Dealer (Suresh Telecom)** | `CUSTOMER` | Buys bulk accessories on Udhaar; wants to check his own invoices, pending dues, ledger statement, and submit UPI UTR payment references without calling repeatedly. |

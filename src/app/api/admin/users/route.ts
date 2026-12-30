@@ -26,6 +26,8 @@ const createUserSchema = z.object({
 
 const patchUserSchema = z.object({
   userId: z.string().min(1),
+  name: z.string().min(2).max(100).optional(),
+  phone: z.string().max(20).optional().nullable(),
   isActive: z.boolean().optional(),
   roleCode: z.enum(["OWNER", "STAFF", "ACCOUNTANT", "CUSTOMER"]).optional(),
   grantPermissions: z.array(z.string()).optional(),
@@ -153,6 +155,10 @@ export async function PATCH(req: NextRequest) {
       where: { id: target.id },
       data: {
         roleId,
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(body.phone !== undefined
+          ? { phone: body.phone?.trim() || null }
+          : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
         ...(body.grantPermissions || body.revokePermissions
           ? {
@@ -167,6 +173,7 @@ export async function PATCH(req: NextRequest) {
         id: true,
         name: true,
         email: true,
+        phone: true,
         isActive: true,
         role: { select: { code: true, name: true } },
       },

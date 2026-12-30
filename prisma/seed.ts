@@ -173,7 +173,7 @@ export async function runSeed(client: PrismaClient = prisma) {
     create: {
       branchId: branch.id,
       roleId: rolesMap.get("OWNER")!,
-      name: "Ramesh Gupta (Owner)",
+      name: "Neeraj Kasaudhan",
       email: "owner@khusishop.local",
       phone: "9876543210",
       passwordHash: ownerPass,
